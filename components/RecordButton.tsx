@@ -106,16 +106,58 @@ export function RecordButton({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const resetTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const cleanupMedia = (discardHandlers = false) => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    if (mediaRecorderRef.current) {
+      if (discardHandlers) {
+        mediaRecorderRef.current.ondataavailable = null;
+        mediaRecorderRef.current.onstop = null;
+      }
+      if (mediaRecorderRef.current.state !== "inactive") {
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {
+          // Ignore stop errors if stream already ended
+        }
+      }
+      mediaRecorderRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (discardHandlers) {
+      audioChunksRef.current = [];
+    }
+  };
 
   useEffect(() => {
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+      cleanupMedia(true);
     };
   }, []);
 
   const startRecording = async () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    if (resetTimerRef.current) {
+      clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
+    }
+    cleanupMedia(true);
     setErrorMsg(null);
     audioChunksRef.current = [];
     setRecordSeconds(0);
@@ -128,6 +170,7 @@ export function RecordButton({
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
       const mimeType = MediaRecorder.isTypeSupported("audio/webm")
         ? "audio/webm"
         : MediaRecorder.isTypeSupported("audio/mp4")
@@ -151,10 +194,24 @@ export function RecordButton({
       mediaRecorder.onstop = async () => {
         const rawMime = mediaRecorder.mimeType || mimeType || "audio/webm";
         const cleanMime = rawMime.split(";")[0].trim() || "audio/webm";
-        const audioBlob = new Blob(audioChunksRef.current, {
+        const recordedChunks = [...audioChunksRef.current];
+        audioChunksRef.current = [];
+        const audioBlob = new Blob(recordedChunks, {
           type: cleanMime,
         });
-        stream.getTracks().forEach((track) => track.stop());
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach((track) => track.stop());
+          streamRef.current = null;
+        } else {
+          stream.getTracks().forEach((track) => track.stop());
+        }
+
+        if (audioBlob.size === 0) {
+          setErrorMsg("آواز ریکارڈ نہیں ہو سکی، براہ کرم دوبارہ بولیں۔");
+          setAgentStep("idle");
+          setStatusMessage(null);
+          return;
+        }
 
         const reader = new FileReader();
         reader.readAsDataURL(audioBlob);
@@ -165,6 +222,10 @@ export function RecordButton({
               audio: base64Data,
               mime: cleanMime,
             });
+          } else {
+            setErrorMsg("آڈیو پروسیس نہیں ہو سکی، دوبارہ کوشش کریں۔");
+            setAgentStep("idle");
+            setStatusMessage(null);
           }
         };
       };
@@ -182,6 +243,7 @@ export function RecordButton({
         });
       }, 1000);
     } catch (err: unknown) {
+      cleanupMedia(true);
       const msg = err instanceof Error ? err.message : "مائیکرو فون تک رسائی ناکام رہی";
       setErrorMsg(msg);
       setAgentStep("idle");
@@ -190,8 +252,11 @@ export function RecordButton({
   };
 
   const stopRecording = () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    if (mediaRecorderRef.current && isRecording) {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
       mediaRecorderRef.current.stop();
       setIsRecording(false);
       setAgentStep("routing");
@@ -394,17 +459,20 @@ export function RecordButton({
       setAgentStep("done");
       setStatusMessage({ ur: "بل کامیابی سے تیار ہو گیا", en: "Job card created" });
       onParsed(parsed);
-      setTimeout(() => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = setTimeout(() => {
         if (onClose) onClose();
-      }, 1200);
+      }, 600);
     } catch (err) {
       console.warn("POST /api/jobparse fallback triggered:", err);
       fallbackParse(payload.text || "Voice job recording");
-      setTimeout(() => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = setTimeout(() => {
         if (onClose) onClose();
-      }, 1500);
+      }, 800);
     } finally {
-      setTimeout(() => setAgentStep("idle"), 2500);
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = setTimeout(() => setAgentStep("idle"), 2000);
     }
   };
 

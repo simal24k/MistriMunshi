@@ -17,16 +17,15 @@ interface JobCardEditorProps {
   onCancel: () => void;
 }
 
-export function JobCardEditor({ initialJob, job: propJob, onSave, onCancel }: JobCardEditorProps) {
-  const { rateCards } = useStore();
-  const baseJob = propJob || initialJob || {
+function normalizeJobState(source?: JobCard): JobCard {
+  const baseJob = source || {
     trade: "electrician",
     items: [],
     advance_paid: 0,
     confidence: "high" as const,
     unclear: [],
   };
-  const [job, setJob] = useState<JobCard>({
+  return {
     ...baseJob,
     customer_name: baseJob.customer_name || "",
     customer_phone: baseJob.customer_phone || "",
@@ -36,7 +35,19 @@ export function JobCardEditor({ initialJob, job: propJob, onSave, onCancel }: Jo
     items: baseJob.items?.length ? baseJob.items : [],
     unclear: baseJob.unclear || [],
     confidence: baseJob.confidence || "high",
-  });
+  };
+}
+
+export function JobCardEditor({ initialJob, job: propJob, onSave, onCancel }: JobCardEditorProps) {
+  const { rateCards } = useStore();
+  const incomingJob = propJob || initialJob;
+  const [prevIncomingJob, setPrevIncomingJob] = useState<JobCard | undefined>(incomingJob);
+  const [job, setJob] = useState<JobCard>(() => normalizeJobState(incomingJob));
+
+  if (incomingJob !== prevIncomingJob) {
+    setPrevIncomingJob(incomingJob);
+    setJob(normalizeJobState(incomingJob));
+  }
 
   const availableRates: RateItem[] = rateCards[job.trade] || [];
   const { subtotal, balance, missingPrices } = totals(job);

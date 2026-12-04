@@ -45,6 +45,7 @@ export default function Home() {
 
   // State for new job workflow
   const [editingJob, setEditingJob] = useState<JobCard | null>(null);
+  const [jobParseSeq, setJobParseSeq] = useState(0);
 
   // State for selected job in invoices view
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
@@ -54,6 +55,7 @@ export default function Home() {
 
   // Assistant modal state (triggered by center raised mic)
   const [isAssistantModalOpen, setIsAssistantModalOpen] = useState(false);
+  const [assistantSessionKey, setAssistantSessionKey] = useState(0);
 
   // Toast notification state
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -78,8 +80,18 @@ export default function Home() {
     }, 4000);
   };
 
+  const openAssistantModal = () => {
+    setAssistantSessionKey((prev) => prev + 1);
+    setIsAssistantModalOpen(true);
+  };
+
   const handleParsed = (job: JobCard) => {
     setEditingJob(job);
+    setJobParseSeq((prev) => prev + 1);
+    setActiveTab("new-job");
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const handleSaveJob = (saved: JobCard) => {
@@ -338,7 +350,7 @@ export default function Home() {
                       ur: "نیا بل",
                       en: "New Bill",
                       icon: Receipt,
-                      action: () => setIsAssistantModalOpen(true),
+                      action: openAssistantModal,
                     },
                     {
                       id: "udhar",
@@ -402,7 +414,7 @@ export default function Home() {
                       {/* Dashed Add Customer Button matching Reference Image 2 */}
                       <button
                         type="button"
-                        onClick={() => setIsAssistantModalOpen(true)}
+                        onClick={openAssistantModal}
                         className="border-2 border-dashed border-teal-600/40 hover:border-teal-600 bg-teal-50/40 hover:bg-teal-50 rounded-2xl p-2.5 min-w-[85px] flex flex-col items-center justify-center gap-1 shrink-0 transition-all active:scale-95 text-center group"
                       >
                         <div className="w-10 h-10 rounded-full border border-teal-600/40 group-hover:bg-teal-700 group-hover:text-white text-teal-700 flex items-center justify-center font-bold text-sm transition-colors">
@@ -486,6 +498,7 @@ export default function Home() {
             ) : (
               /* Editable Job Card parsed view */
               <JobCardEditor
+                key={`job-editor-${jobParseSeq}`}
                 job={editingJob}
                 onSave={handleSaveJob}
                 onCancel={() => setEditingJob(null)}
@@ -583,6 +596,7 @@ export default function Home() {
       {/* MODAL DRAWER MUNSHI AI ASSISTANT (Triggered by raised center mic) */}
       {isAssistantModalOpen && (
         <RecordButton
+          key={`modal-assistant-${assistantSessionKey}`}
           trade={activeTrade}
           onParsed={handleParsed}
           onClearUdhar={handleClearUdharAssistant}
@@ -637,7 +651,7 @@ export default function Home() {
           <div className="flex-1 flex items-center justify-center -mt-7">
             <button
               type="button"
-              onClick={() => setIsAssistantModalOpen(true)}
+              onClick={openAssistantModal}
               className="w-14 h-14 rounded-full bg-teal-800 text-white flex flex-col items-center justify-center shadow-lg hover:bg-teal-900 transition-transform active:scale-95 ring-4 ring-white"
             >
               <Mic className="w-6 h-6 text-white" />
