@@ -2,6 +2,19 @@
 
 import { useState, useRef, useEffect } from "react";
 import type { JobCard, Trade } from "@/lib/types";
+import {
+  Mic,
+  MicOff,
+  Sparkles,
+  Send,
+  Wallet,
+  Receipt,
+  Tag,
+  Camera,
+  CheckCircle2,
+  X,
+  Clock,
+} from "lucide-react";
 
 type AgentStep = "idle" | "listening" | "routing" | "done";
 
@@ -12,29 +25,31 @@ interface RecordButtonProps {
   onSendReminder?: (query: string) => { success: boolean; job?: JobCard };
   onNavigate?: (tab: "new-job" | "invoices" | "udhar" | "rates" | "photo") => void;
   onShowToast?: (msg: { titleUr: string; titleEn: string; type: "success" | "info" | "warning" }) => void;
+  isModal?: boolean;
+  onClose?: () => void;
 }
 
 function createFallbackJob(sourceText: string, trade: Trade): JobCard {
   const tradeDescriptions: Record<Trade, { desc: string; price: number; partDesc: string }> = {
     electrician: {
-      desc: "چھت والا پنکھا فٹنگ / Ceiling fan installation",
+      desc: "چھت والا پنکھا فٹنگ",
       price: 800,
-      partDesc: "ڈمر سوئچ / Dimmer switch",
+      partDesc: "ڈمر سوئچ",
     },
     plumber: {
-      desc: "گیزر تھرموسٹیٹ تبدیلی / Geyser thermostat replacement",
+      desc: "گیزر تھرموسٹیٹ تبدیلی",
       price: 1500,
-      partDesc: "تھرموسٹیٹ پارٹ / Thermostat part",
+      partDesc: "تھرموسٹیٹ پارٹ",
     },
     ac: {
-      desc: "اسپلٹ اے سی جنرل سروس / Split AC general service",
+      desc: "اسپلٹ اے سی جنرل سروس",
       price: 2000,
-      partDesc: "کیپیسٹر / Capacitor",
+      partDesc: "کیپیسٹر",
     },
     other: {
-      desc: "مرمت اور دیکھ بھال / General repair labor",
+      desc: "مرمت اور دیکھ بھال لیبر",
       price: 1000,
-      partDesc: "اضافی سامان / Extra part",
+      partDesc: "اضافی سامان",
     },
   };
 
@@ -43,9 +58,9 @@ function createFallbackJob(sourceText: string, trade: Trade): JobCard {
   return {
     id: `job-${Date.now()}`,
     created: new Date().toISOString(),
-    customer_name: "طارق صاحب / Tariq Sahab",
+    customer_name: "طارق صاحب Tariq Sahab",
     customer_phone: "03001234567",
-    area: "گلشن اقبال / Gulshan-e-Iqbal",
+    area: "گلشن اقبال Gulshan-e-Iqbal",
     trade,
     items: [
       {
@@ -64,10 +79,10 @@ function createFallbackJob(sourceText: string, trade: Trade): JobCard {
       },
     ],
     advance_paid: 500,
-    notes: `خودکار تجزیہ برائے: "${sourceText.slice(0, 40)}"`,
+    notes: `خودکار بل برائے: "${sourceText.slice(0, 40)}"`,
     paid: false,
     confidence: "high",
-    unclear: ["سامان کی قیمت کا تعین کرنا باقی ہے / Part price not specified"],
+    unclear: ["سامان کی قیمت کی تصدیق درکار ہے"],
   };
 }
 
@@ -78,6 +93,8 @@ export function RecordButton({
   onSendReminder,
   onNavigate,
   onShowToast,
+  isModal = false,
+  onClose,
 }: RecordButtonProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
@@ -101,11 +118,11 @@ export function RecordButton({
     audioChunksRef.current = [];
     setRecordSeconds(0);
     setAgentStep("listening");
-    setStatusMessage({ ur: "سن رہا ہے... (بولیں)", en: "Listening to your voice..." });
+    setStatusMessage({ ur: "سن رہا ہے... بولیں", en: "Listening to your voice" });
 
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error("مائیکرو فون دستیاب نہیں ہے / Microphone not supported in this browser");
+        throw new Error("مائیکرو فون دستیاب نہیں ہے");
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -122,20 +139,30 @@ export function RecordButton({
       mediaRecorderRef.current = mediaRecorder;
 
       mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
+        if (event.data && event.data.size > 0) {
           audioChunksRef.current.push(event.data);
         }
       };
 
       mediaRecorder.onstop = async () => {
-        stream.getTracks().forEach((track) => track.stop());
         const audioBlob = new Blob(audioChunksRef.current, {
-          type: mediaRecorder.mimeType || "audio/webm",
+          type: mimeType || "audio/webm",
         });
-        await handleAudioProcess(audioBlob);
+        stream.getTracks().forEach((track) => track.stop());
+
+        const reader = new FileReader();
+        reader.readAsDataURL(audioBlob);
+        reader.onloadend = async () => {
+          const base64Data = (reader.result as string)?.split(",")[1];
+          if (base64Data) {
+            await handleProcessCommand({
+              audio: { b64: base64Data, mime: mimeType || "audio/webm" },
+            });
+          }
+        };
       };
 
-      mediaRecorder.start(200);
+      mediaRecorder.start(250);
       setIsRecording(true);
 
       timerRef.current = setInterval(() => {
@@ -148,232 +175,155 @@ export function RecordButton({
         });
       }, 1000);
     } catch (err: unknown) {
-      console.error("Recording error:", err);
-      const msg = err instanceof Error ? err.message : "مائیکرو فون کی اجازت درکار ہے";
+      const msg = err instanceof Error ? err.message : "مائیکرو فون تک رسائی ناکام رہی";
       setErrorMsg(msg);
-      setIsRecording(false);
       setAgentStep("idle");
       setStatusMessage(null);
     }
   };
 
   const stopRecording = () => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+    if (timerRef.current) clearInterval(timerRef.current);
+    if (mediaRecorderRef.current && isRecording) {
       mediaRecorderRef.current.stop();
-    }
-    setIsRecording(false);
-  };
-
-  const handleAudioProcess = async (audioBlob: Blob) => {
-    setAgentStep("routing");
-    setStatusMessage({ ur: "سمجھ رہا ہے... (صوتی تجزیہ)", en: "Routing intent & analyzing audio..." });
-    setErrorMsg(null);
-
-    try {
-      const reader = new FileReader();
-      reader.readAsDataURL(audioBlob);
-      reader.onloadend = async () => {
-        const base64Data = (reader.result as string).split(",")[1];
-        const mime = audioBlob.type || "audio/webm";
-
-        await executeIntentRouting({
-          audio: { b64: base64Data, mime },
-          trade,
-        });
-      };
-    } catch (err) {
-      console.error("Error reading audio blob:", err);
-      fallbackParse("آواز سے کام / Voice recorded job");
+      setIsRecording(false);
+      setAgentStep("routing");
+      setStatusMessage({ ur: "سمجھ رہا ہے... منشی تجزیہ", en: "Routing command" });
     }
   };
 
-  const handleTextSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!textInput.trim()) return;
-    await processCommand(textInput.trim());
-  };
-
-  // Quick 1-tap test chips
-  const quickChips = [
-    {
-      icon: "⚡",
-      ur: "نیا بل بنائیں",
-      en: "New Job",
-      query: "چھت والا پنکھا لگایا 800 روپے اور 2 سوئچ لگائے طارق صاحب کے ہاں",
-    },
-    {
-      icon: "💰",
-      ur: "ادھار کلیئر",
-      en: "Clear Udhaar",
-      query: "کامران بھائی کا ادھار کلیئر کر دیں، پیسے وصول ہو گئے",
-    },
-    {
-      icon: "📲",
-      ur: "واٹس ایپ میسج",
-      en: "Send Reminder",
-      query: "طارق صاحب کو بقایا ادھار کا واٹس ایپ میسج بھیجیں",
-    },
-    {
-      icon: "🏷️",
-      ur: "ریٹ لسٹ",
-      en: "Rate Card",
-      query: "الیکٹریشن کے ریٹ کارڈ کی تفصیلات دکھاؤ",
-    },
-    {
-      icon: "📸",
-      ur: "سیفٹی چیک",
-      en: "Photo Safety",
-      query: "کام کی تصویر اور احتیاطی سیفٹی چیک لسٹ",
-    },
-  ];
-
-  const processCommand = async (commandText: string) => {
-    setErrorMsg(null);
-    setAgentStep("routing");
-    setStatusMessage({ ur: "سمجھ رہا ہے... (مقصد کا تعین)", en: `Analyzing intent: "${commandText.slice(0, 30)}..."` });
-
-    // Brief simulated agent thinking transition
-    await new Promise((res) => setTimeout(res, 500));
-
-    const lower = commandText.toLowerCase();
-
-    // 1. Intent: Clear Udhar
-    const isClearUdhar =
-      lower.includes("clear") ||
-      lower.includes("paid") ||
-      lower.includes("ada") ||
-      lower.includes("chuka") ||
-      lower.includes("paise") ||
-      commandText.includes("کلیئر") ||
-      commandText.includes("ادا") ||
-      commandText.includes("پیسے") ||
-      commandText.includes("وصول");
-
-    if (isClearUdhar && (lower.includes("udhar") || commandText.includes("ادھار") || commandText.includes("کامران") || commandText.includes("طارق"))) {
-      if (onClearUdhar) {
-        const res = onClearUdhar(commandText);
-        setAgentStep("done");
-        setStatusMessage({ ur: "عمل مکمل! ادھار کھاتہ اپ ڈیٹ ہو گیا", en: "Done! Balance cleared in Udhaar ledger" });
-        if (onShowToast) {
-          onShowToast({
-            titleUr: res.success ? `${res.customerName || "گاہک"} کا ادھار کلیئر ہو گیا!` : "ادھار کھاتہ چیک کریں",
-            titleEn: res.success ? `Rs. ${res.balance ?? ""} marked as fully paid` : "Opened Udhar Ledger",
-            type: "success",
-          });
-        }
-        if (onNavigate) onNavigate("udhar");
-        setTimeout(() => setAgentStep("idle"), 2500);
-        return;
-      }
-    }
-
-    // 2. Intent: WhatsApp Reminder
-    const isRemind =
-      lower.includes("reminder") ||
-      lower.includes("whatsapp") ||
-      lower.includes("msg") ||
-      lower.includes("message") ||
-      lower.includes("bhej") ||
-      commandText.includes("یاد دہانی") ||
-      commandText.includes("واٹس ایپ") ||
-      commandText.includes("میسج") ||
-      commandText.includes("بھیج");
-
-    if (isRemind) {
-      if (onSendReminder) {
-        const res = onSendReminder(commandText);
-        setAgentStep("done");
-        setStatusMessage({ ur: "عمل مکمل! واٹس ایپ میسج تیار ہے", en: "Done! WhatsApp reminder prepared" });
-        if (onShowToast) {
-          onShowToast({
-            titleUr: res.success ? `${res.job?.customer_name || "گاہک"} کیلئے یاد دہانی تیار ہے` : "واٹس ایپ یاد دہانی",
-            titleEn: "Opening customer reminder window",
-            type: "info",
-          });
-        }
-        if (onNavigate) onNavigate("udhar");
-        setTimeout(() => setAgentStep("idle"), 2500);
-        return;
-      }
-    }
-
-    // 3. Intent: Check Rates
-    const isRates =
-      lower.includes("rate") ||
-      lower.includes("charges") ||
-      commandText.includes("ریٹ") ||
-      commandText.includes("قیمت");
-
-    if (isRates && !commandText.includes("روپے")) {
-      setAgentStep("done");
-      setStatusMessage({ ur: "عمل مکمل! ریٹ کارڈ کھل گیا", en: "Navigating to Standard Rate Card" });
-      if (onShowToast) {
-        onShowToast({
-          titleUr: "ریٹ کارڈ لسٹ کھل گئی ہے",
-          titleEn: "Opened standard technician rates",
-          type: "info",
-        });
-      }
-      if (onNavigate) onNavigate("rates");
-      setTimeout(() => setAgentStep("idle"), 2500);
-      return;
-    }
-
-    // 4. Intent: Photo Safety Checklist
-    const isPhoto =
-      lower.includes("photo") ||
-      lower.includes("safety") ||
-      lower.includes("tasveer") ||
-      commandText.includes("فوٹو") ||
-      commandText.includes("تصویر") ||
-      commandText.includes("سیفٹی");
-
-    if (isPhoto) {
-      setAgentStep("done");
-      setStatusMessage({ ur: "عمل مکمل! سیفٹی چیک لسٹ کھل گئی", en: "Navigating to Photo Safety Checklist" });
-      if (onShowToast) {
-        onShowToast({
-          titleUr: "فوٹو سیفٹی چیک لسٹ",
-          titleEn: "Opened photo inspection checklist",
-          type: "info",
-        });
-      }
-      if (onNavigate) onNavigate("photo");
-      setTimeout(() => setAgentStep("idle"), 2500);
-      return;
-    }
-
-    // 5. Default: Job Parsing -> Creates JobCard and opens editor
-    await executeIntentRouting({ text: commandText, trade });
-  };
-
-  const executeIntentRouting = async (payload: {
+  const handleProcessCommand = async (payload: {
     audio?: { b64: string; mime: string };
     text?: string;
-    trade: Trade;
   }) => {
+    setAgentStep("routing");
+    setStatusMessage({ ur: "سمجھ رہا ہے... منشی تجزیہ", en: "Analyzing command" });
+
+    const query = payload.text ? payload.text.trim().toLowerCase() : "";
+
+    // Intent 1: Clear Udhar
+    if (
+      query &&
+      (query.includes("udhar") ||
+        query.includes("ادھار") ||
+        query.includes("clear") ||
+        query.includes("ادا") ||
+        query.includes("paise de diye") ||
+        query.includes("پیسے مل گئے"))
+    ) {
+      if (onClearUdhar) {
+        const result = onClearUdhar(payload.text || "");
+        if (result.success) {
+          setAgentStep("done");
+          setStatusMessage({
+            ur: `${result.customerName || "گاہک"} کا ادھار کلیئر ہو گیا`,
+            en: `Rs. ${result.balance || 0} marked paid`,
+          });
+          if (onShowToast) {
+            onShowToast({
+              titleUr: `${result.customerName || "گاہک"} کا ادھار کلیئر ہو گیا`,
+              titleEn: `Rs. ${result.balance || 0} marked paid`,
+              type: "success",
+            });
+          }
+          if (onNavigate) onNavigate("udhar");
+          setTimeout(() => {
+            setAgentStep("idle");
+            if (onClose) onClose();
+          }, 1800);
+          return;
+        }
+      }
+    }
+
+    // Intent 2: WhatsApp Reminder
+    if (
+      query &&
+      (query.includes("reminder") ||
+        query.includes("یاد دہانی") ||
+        query.includes("whatsapp") ||
+        query.includes("واٹس ایپ") ||
+        query.includes("message") ||
+        query.includes("میسج"))
+    ) {
+      if (onSendReminder) {
+        const result = onSendReminder(payload.text || "");
+        if (result.success && result.job) {
+          setAgentStep("done");
+          setStatusMessage({
+            ur: `${result.job.customer_name} کو یاد دہانی تیار`,
+            en: "WhatsApp reminder ready",
+          });
+          if (onShowToast) {
+            onShowToast({
+              titleUr: `${result.job.customer_name} کیلئے واٹس ایپ یاد دہانی تیار ہے`,
+              titleEn: "WhatsApp reminder ready",
+              type: "info",
+            });
+          }
+          if (onNavigate) onNavigate("udhar");
+          setTimeout(() => {
+            setAgentStep("idle");
+            if (onClose) onClose();
+          }, 1800);
+          return;
+        }
+      }
+    }
+
+    // Intent 3: Navigation to Rate Card
+    if (query && (query.includes("rate") || query.includes("ریٹ") || query.includes("قیمت"))) {
+      setAgentStep("done");
+      setStatusMessage({ ur: "ریٹ کارڈ کھولا جا رہا ہے", en: "Opening Rate Card" });
+      if (onNavigate) onNavigate("rates");
+      setTimeout(() => {
+        setAgentStep("idle");
+        if (onClose) onClose();
+      }, 1200);
+      return;
+    }
+
+    // Intent 4: Navigation to Photo Check
+    if (query && (query.includes("photo") || query.includes("تصویر") || query.includes("safety") || query.includes("سیفٹی"))) {
+      setAgentStep("done");
+      setStatusMessage({ ur: "سیفٹی چیک لسٹ کھولی جا رہی ہے", en: "Opening Safety Checklist" });
+      if (onNavigate) onNavigate("photo");
+      setTimeout(() => {
+        setAgentStep("idle");
+        if (onClose) onClose();
+      }, 1200);
+      return;
+    }
+
+    // Intent 5: Create Job / Parse Job Card
     try {
-      const response = await fetch("/api/jobparse", {
+      const res = await fetch("/api/jobparse", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          audio: payload.audio,
+          text: payload.text,
+          trade,
+        }),
       });
 
-      if (!response.ok) {
-        throw new Error(`API returned ${response.status}`);
+      if (!res.ok) {
+        throw new Error(`Server returned status ${res.status}`);
       }
 
-      const parsed: JobCard = await response.json();
+      const parsed: JobCard = await res.json();
       setAgentStep("done");
-      setStatusMessage({ ur: "عمل مکمل! بل تیار ہو گیا", en: "Job card created successfully" });
+      setStatusMessage({ ur: "بل کامیابی سے تیار ہو گیا", en: "Job card created" });
       onParsed(parsed);
+      setTimeout(() => {
+        if (onClose) onClose();
+      }, 1200);
     } catch (err) {
       console.warn("POST /api/jobparse fallback triggered:", err);
       fallbackParse(payload.text || "Voice job recording");
+      setTimeout(() => {
+        if (onClose) onClose();
+      }, 1500);
     } finally {
       setTimeout(() => setAgentStep("idle"), 2500);
     }
@@ -382,173 +332,235 @@ export function RecordButton({
   const fallbackParse = (sourceText: string) => {
     const mockJob = createFallbackJob(sourceText, trade);
     setAgentStep("done");
-    setStatusMessage({ ur: "عمل مکمل! بل تیار ہو گیا", en: "Job card created successfully" });
+    setStatusMessage({ ur: "بل کامیابی سے تیار ہو گیا", en: "Job card created" });
     onParsed(mockJob);
   };
 
   const isBusy = agentStep === "routing" || isRecording;
 
-  return (
-    <div className="w-full flex flex-col items-center gap-4 p-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-      {/* Agentic Step Status Pill */}
-      <div className="w-full flex items-center justify-between px-3 py-1.5 bg-slate-50 border border-slate-200/80 rounded-xl text-xs">
-        <div className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-teal-600 animate-pulse" />
-          <span className="font-bold text-teal-800">منشی اسسٹنٹ</span>
-          <span className="text-slate-400 text-[10px]">Munshi AI Hub</span>
+  const quickChips = [
+    {
+      labelUr: "نیا بل بنائیں",
+      labelEn: "New Bill",
+      icon: Receipt,
+      cmd: `${trade === "electrician" ? "طارق صاحب نے نیا پنکھا لگوایا 800 روپے" : trade === "plumber" ? "طارق صاحب کے گیزر کا تھرموسٹیٹ بدلا 1500 روپے" : "طارق صاحب کے اے سی کی سروس کی 2000 روپے"}`,
+    },
+    {
+      labelUr: "ادھار کلیئر",
+      labelEn: "Clear Udhaar",
+      icon: Wallet,
+      cmd: "Tariq Sahab ne paise de diye, udhaar clear kar do",
+    },
+    {
+      labelUr: "واٹس ایپ یاد دہانی",
+      labelEn: "Send Reminder",
+      icon: Send,
+      cmd: "Tariq Sahab ko udhar ka WhatsApp reminder bhej do",
+    },
+    {
+      labelUr: "ریٹ لسٹ",
+      labelEn: "Rate List",
+      icon: Tag,
+      cmd: "Hamare electrician ke rate card dikhao",
+    },
+    {
+      labelUr: "سیفٹی معائنہ",
+      labelEn: "Safety Check",
+      icon: Camera,
+      cmd: "Kaam ki photo safety checklist check karo",
+    },
+  ];
+
+  const content = (
+    <div className="w-full flex flex-col items-center gap-4">
+      {/* Top Header Pill in Modal Mode */}
+      {isModal && (
+        <div className="w-full flex items-center justify-between pb-2 border-b border-slate-100">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-teal-50 flex items-center justify-center text-teal-800">
+              <Sparkles className="w-4 h-4 text-teal-700" />
+            </div>
+            <div className="flex flex-col text-right">
+              <span className="text-sm font-bold text-slate-900 leading-tight">منشی اے آئی اسسٹنٹ</span>
+              <span className="text-[10px] text-slate-500 font-normal leading-tight">Munshi AI Assistant</span>
+            </div>
+          </div>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Live Step Badge */}
+      <div className="w-full flex items-center justify-between px-3 py-2 bg-slate-50/90 rounded-2xl border border-slate-200/80 text-xs">
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-teal-600 animate-pulse" />
+          <div className="flex flex-col text-right">
+            <span className="font-bold text-teal-900 leading-tight">منشی اسسٹنٹ</span>
+            <span className="text-[10px] text-slate-500 leading-tight">Munshi AI Hub</span>
+          </div>
         </div>
 
-        {/* Live Step Badge */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white shadow-2xs border border-slate-100">
           {agentStep === "listening" && (
-            <span className="bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full font-semibold text-[11px] flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping" />
-              سن رہا ہے... (Listening)
-            </span>
+            <div className="flex items-center gap-1 text-teal-700 font-bold">
+              <span className="w-2 h-2 rounded-full bg-teal-600 animate-ping" />
+              <span>سن رہا ہے Listening</span>
+            </div>
           )}
           {agentStep === "routing" && (
-            <span className="bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-full font-semibold text-[11px] flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-spin" />
-              سمجھ رہا ہے... (Routing)
-            </span>
+            <div className="flex items-center gap-1 text-amber-700 font-bold">
+              <Sparkles className="w-3.5 h-3.5 animate-spin" />
+              <span>سمجھ رہا ہے Routing Intent</span>
+            </div>
           )}
           {agentStep === "done" && (
-            <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold text-[11px]">
-              عمل مکمل ✓ (Done)
-            </span>
+            <div className="flex items-center gap-1 text-emerald-700 font-bold">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>مکمل Done</span>
+            </div>
           )}
           {agentStep === "idle" && (
-            <span className="text-slate-500 text-[10px] font-medium">
-              تیار ہے (Ready)
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Main Microphone Button */}
-      <div className="flex flex-col items-center justify-center gap-1.5 text-center w-full">
-        <h2 className="text-lg font-bold text-teal-950 leading-relaxed">
-          منشی سے بولیں یا حکم دیں
-        </h2>
-        <span className="text-xs text-slate-500 font-medium leading-tight">
-          Speak to Munshi (Voice Command in Urdu / Roman Urdu)
-        </span>
-
-        <div className="my-2 flex flex-col items-center justify-center gap-1.5">
-          <button
-            type="button"
-            onClick={isRecording ? stopRecording : startRecording}
-            disabled={agentStep === "routing"}
-            className={`w-24 h-24 rounded-full flex flex-col items-center justify-center gap-1 transition-all shadow-md active:scale-95 ${
-              isRecording
-                ? "bg-rose-600 text-white ring-8 ring-rose-600/20 animate-pulse"
-                : "bg-teal-700 text-white hover:bg-teal-800 ring-4 ring-teal-600/15"
-            } ${isBusy && !isRecording ? "opacity-50 cursor-not-allowed" : ""}`}
-            aria-label={isRecording ? "ریکارڈنگ بند کریں" : "آواز ریکارڈ کریں"}
-          >
-            {isRecording ? (
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="w-9 h-9"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-              >
-                <rect x="6" y="6" width="12" height="12" rx="2" />
-              </svg>
-            ) : (
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="w-9 h-9"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3z"
-                />
-              </svg>
-            )}
-            <span className="text-[11px] font-bold leading-tight">
-              {isRecording ? `${30 - recordSeconds}s` : "بولیں / Mic"}
-            </span>
-          </button>
-
-          {isRecording && (
-            <div className="mt-1 text-xs font-semibold text-rose-600 flex items-center gap-1.5">
-              <span className="inline-block w-2 h-2 rounded-full bg-rose-600 animate-ping" />
-              <span className="leading-relaxed">آواز ریکارڈ ہو رہی ہے (زیادہ سے زیادہ 30 سیکنڈ)</span>
+            <div className="flex items-center gap-1 text-slate-600">
+              <Clock className="w-3 h-3 text-slate-400" />
+              <span>تیار ہے Ready</span>
             </div>
           )}
         </div>
       </div>
 
-      {/* Live Status Description */}
-      {statusMessage && (
-        <div className="w-full p-2.5 bg-teal-50/70 border border-teal-200/80 rounded-xl flex flex-col items-center justify-center text-center gap-0.5 animate-fadeIn">
-          <span className="text-xs font-bold text-teal-800 leading-snug">{statusMessage.ur}</span>
-          <span className="text-[10px] text-teal-600 leading-none">{statusMessage.en}</span>
+      {/* Live Voice Status or Prompt */}
+      <div className="text-center px-2">
+        <h2 className="text-base font-bold text-slate-800 leading-snug">
+          {statusMessage ? statusMessage.ur : "منشی سے بولیں یا حکم دیں"}
+        </h2>
+        <p className="text-xs text-slate-500 leading-tight mt-0.5">
+          {statusMessage ? statusMessage.en : "Speak to Munshi in Urdu or Roman Urdu"}
+        </p>
+      </div>
+
+      {/* Raised Circular Center Mic Button */}
+      <div className="relative my-1 flex items-center justify-center">
+        {isRecording && (
+          <>
+            <div className="absolute -inset-3 rounded-full bg-teal-500/20 animate-ping" />
+            <div className="absolute -inset-1.5 rounded-full bg-teal-500/30 animate-pulse" />
+          </>
+        )}
+        <button
+          type="button"
+          onClick={isRecording ? stopRecording : startRecording}
+          disabled={agentStep === "routing"}
+          className={`relative z-10 w-20 h-20 rounded-full flex flex-col items-center justify-center transition-all transform active:scale-95 shadow-lg ${
+            isRecording
+              ? "bg-rose-600 text-white ring-4 ring-rose-200"
+              : isBusy
+              ? "bg-amber-600 text-white animate-pulse"
+              : "bg-teal-700 text-white hover:bg-teal-800 ring-4 ring-teal-100"
+          }`}
+        >
+          {isRecording ? (
+            <MicOff className="w-8 h-8" />
+          ) : isBusy ? (
+            <Sparkles className="w-8 h-8 animate-spin" />
+          ) : (
+            <Mic className="w-8 h-8" />
+          )}
+          <span className="text-[11px] font-bold leading-none mt-1">
+            {isRecording ? `${recordSeconds}s` : "بولیں Mic"}
+          </span>
+        </button>
+      </div>
+
+      {/* One-Tap Test Chips */}
+      <div className="w-full flex flex-col gap-1.5 mt-1">
+        <span className="text-[11px] text-slate-600 font-bold text-center">
+          فوری جانچ کیلئے کلک کریں One Tap Test Chips
+        </span>
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
+          {quickChips.map((chip, idx) => {
+            const Icon = chip.icon;
+            return (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => {
+                  setTextInput(chip.cmd);
+                  handleProcessCommand({ text: chip.cmd });
+                }}
+                disabled={isBusy}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200/90 text-xs text-slate-700 hover:text-teal-900 transition-all font-medium active:scale-95"
+              >
+                <Icon className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                <span className="font-bold leading-none">{chip.labelUr}</span>
+                <span className="text-[10px] text-slate-500 leading-none">{chip.labelEn}</span>
+              </button>
+            );
+          })}
         </div>
-      )}
+      </div>
+
+      {/* Or Type Command Input Bar */}
+      <div className="w-full flex flex-col gap-1.5 pt-2 border-t border-slate-100">
+        <label className="text-[11px] font-bold text-slate-600 text-right">
+          یا لکھ کر حکم دیں Or Type Command
+        </label>
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            value={textInput}
+            onChange={(e) => setTextInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && textInput.trim()) {
+                handleProcessCommand({ text: textInput });
+              }
+            }}
+            placeholder="مثال: طارق صاحب نے پنکھا لگوایا 800 روپے، یا: کامران بھائی کا ادھار کلیئر کر دیں..."
+            disabled={isBusy}
+            className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 bg-slate-50/50"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              if (textInput.trim()) {
+                handleProcessCommand({ text: textInput });
+              }
+            }}
+            disabled={isBusy || !textInput.trim()}
+            className="w-11 h-11 rounded-xl bg-teal-700 text-white flex items-center justify-center hover:bg-teal-800 disabled:opacity-40 transition-colors shrink-0"
+          >
+            <Send className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
 
       {errorMsg && (
-        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs w-full text-center leading-relaxed">
+        <div className="w-full p-2.5 rounded-xl bg-rose-50 text-rose-800 text-xs text-center border border-rose-200">
           {errorMsg}
         </div>
       )}
+    </div>
+  );
 
-      {/* Quick 1-Tap Example Test Chips */}
-      <div className="w-full flex flex-col gap-1.5 pt-1">
-        <span className="text-[11px] font-bold text-slate-500 leading-snug">
-          فوری جانچ کیلئے کلک کریں / 1-Tap Test Chips:
-        </span>
-        <div className="flex flex-wrap gap-1.5">
-          {quickChips.map((chip, idx) => (
-            <button
-              key={idx}
-              type="button"
-              disabled={isBusy}
-              onClick={() => processCommand(chip.query)}
-              className="py-1.5 px-2.5 bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 rounded-xl text-xs flex items-center gap-1.5 transition-all text-slate-800 active:scale-95 disabled:opacity-40"
-            >
-              <span>{chip.icon}</span>
-              <span className="font-bold text-teal-900 leading-snug">{chip.ur}</span>
-              <span className="text-[10px] text-slate-400 font-normal">({chip.en})</span>
-            </button>
-          ))}
+  if (isModal) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-200">
+        <div className="w-full max-w-md bg-white rounded-3xl p-4 shadow-2xl border border-slate-100 animate-in slide-in-from-bottom duration-300">
+          {content}
         </div>
       </div>
+    );
+  }
 
-      {/* Divider */}
-      <div className="flex items-center gap-3 w-full my-0.5">
-        <div className="h-px bg-slate-200 flex-1" />
-        <span className="text-[11px] text-slate-400 font-semibold px-2 leading-relaxed">
-          یا لکھ کر حکم دیں / Or Type Command
-        </span>
-        <div className="h-px bg-slate-200 flex-1" />
-      </div>
-
-      {/* Text fallback input */}
-      <form onSubmit={handleTextSubmit} className="w-full flex flex-col gap-2.5">
-        <textarea
-          rows={2}
-          value={textInput}
-          onChange={(e) => setTextInput(e.target.value)}
-          placeholder="مثال: طارق صاحب نے پنکھا لگوایا 800 روپے، یا: کامران بھائی کا ادھار کلیئر کر دیں..."
-          className="w-full p-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600 focus:bg-white text-slate-900 placeholder:text-slate-400 leading-relaxed"
-          dir="rtl"
-        />
-        <button
-          type="submit"
-          disabled={!textInput.trim() || isBusy}
-          className="w-full py-3 px-4 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-bold flex flex-col items-center justify-center gap-1 transition-colors disabled:opacity-40 min-h-[48px] shadow-sm"
-        >
-          <span className="text-sm leading-relaxed">منشی کو حکم دیں</span>
-          <span className="text-xs text-white/80 leading-tight font-normal">Execute Command</span>
-        </button>
-      </form>
+  return (
+    <div className="w-full fintech-card rounded-3xl p-4 overflow-hidden">
+      {content}
     </div>
   );
 }

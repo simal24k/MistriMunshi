@@ -32,8 +32,8 @@ export default function RootLayout({
       dir="rtl"
       className={`${notoNaskh.variable} ${notoNastaliq.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#F8FAFC] text-slate-900">
-        <div className="w-full max-w-md mx-auto min-h-screen flex flex-col bg-[#F8FAFC] shadow-xl border-x border-slate-200/80 relative">
+      <body className="min-h-full flex flex-col text-slate-900 overflow-x-hidden selection:bg-teal-100 selection:text-teal-900">
+        <div className="w-full max-w-md mx-auto min-h-screen flex flex-col relative shadow-2xl border-x border-slate-200/60 bg-transparent">
           {children}
         </div>
       </body>

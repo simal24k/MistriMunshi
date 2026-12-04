@@ -4,25 +4,38 @@ import { useState } from "react";
 import type { JobCard, Item, Trade, RateItem } from "@/lib/types";
 import { totals } from "@/lib/totals";
 import { useStore } from "@/lib/store";
+import {
+  AlertTriangle,
+  Trash2,
+  Plus,
+} from "lucide-react";
 
 interface JobCardEditorProps {
-  initialJob: JobCard;
+  initialJob?: JobCard;
+  job?: JobCard;
   onSave: (savedJob: JobCard) => void;
   onCancel: () => void;
 }
 
-export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorProps) {
+export function JobCardEditor({ initialJob, job: propJob, onSave, onCancel }: JobCardEditorProps) {
   const { rateCards } = useStore();
+  const baseJob = propJob || initialJob || {
+    trade: "electrician",
+    items: [],
+    advance_paid: 0,
+    confidence: "high" as const,
+    unclear: [],
+  };
   const [job, setJob] = useState<JobCard>({
-    ...initialJob,
-    customer_name: initialJob.customer_name || "",
-    customer_phone: initialJob.customer_phone || "",
-    area: initialJob.area || "",
-    notes: initialJob.notes || "",
-    advance_paid: initialJob.advance_paid ?? 0,
-    items: initialJob.items?.length ? initialJob.items : [],
-    unclear: initialJob.unclear || [],
-    confidence: initialJob.confidence || "high",
+    ...baseJob,
+    customer_name: baseJob.customer_name || "",
+    customer_phone: baseJob.customer_phone || "",
+    area: baseJob.area || "",
+    notes: baseJob.notes || "",
+    advance_paid: baseJob.advance_paid ?? 0,
+    items: baseJob.items?.length ? baseJob.items : [],
+    unclear: baseJob.unclear || [],
+    confidence: baseJob.confidence || "high",
   });
 
   const availableRates: RateItem[] = rateCards[job.trade] || [];
@@ -57,7 +70,7 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
 
   const addItem = (kind: "labor" | "part") => {
     const newItem: Item = {
-      desc: kind === "labor" ? "نئی مزدوری / New Labor" : "نیا سامان / New Part",
+      desc: kind === "labor" ? "نئی مزدوری" : "نیا سامان",
       qty: 1,
       unit_price: null,
       kind,
@@ -78,21 +91,22 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
   };
 
   return (
-    <div className="w-full flex flex-col gap-5 p-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+    <div className="w-full flex flex-col gap-5 p-5 bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden text-right" dir="rtl">
       {/* Header */}
-      <div className="flex items-center justify-between border-b pb-3 border-slate-200">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-bold text-teal-800 leading-relaxed">
+      <div className="flex items-center justify-between border-b pb-4 border-slate-100">
+        <div className="flex flex-col">
+          <h2 className="text-xl font-bold text-slate-900 leading-relaxed font-arabic">
             کام کا اندراج اور جانچ
           </h2>
-          <div className="text-xs text-slate-500 font-medium leading-tight">
-            Review & Confirm Job Card
-          </div>
+          <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+            Review and Confirm Job Card
+          </span>
         </div>
         <div className="flex items-center gap-2">
           {job.confidence === "low" && (
-            <span className="px-2.5 py-1 bg-amber-50 text-amber-800 text-xs font-semibold rounded-md border border-amber-300">
-              مشکوک آواز / Low Confidence
+            <span className="px-3 py-1 bg-amber-50 text-amber-800 text-xs font-semibold rounded-full border border-amber-200 flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+              <span>کم اعتماد</span>
             </span>
           )}
         </div>
@@ -100,21 +114,13 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
 
       {/* Unclear Warning Banner */}
       {job.unclear && job.unclear.length > 0 && (
-        <div className="p-3.5 bg-amber-50/80 border border-amber-300 rounded-xl flex flex-col gap-2 text-xs text-amber-950">
+        <div className="p-4 bg-amber-50/90 border border-amber-200 rounded-2xl flex flex-col gap-2 text-xs text-amber-950">
           <div className="flex items-center gap-2 font-bold text-amber-900">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="w-5 h-5 text-amber-600 flex-shrink-0"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-            >
-              <path
-                fillRule="evenodd"
-                d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
-                clipRule="evenodd"
-              />
-            </svg>
-            <span className="text-sm font-bold leading-relaxed">توجہ طلب نکات / Unclear Points</span>
+            <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
+            <div className="flex flex-col">
+              <span className="text-sm font-bold leading-relaxed font-arabic">توجہ طلب نکات</span>
+              <span className="text-[10px] text-amber-700 font-medium">Unclear Items Requiring Confirmation</span>
+            </div>
           </div>
           <ul className="list-disc list-inside space-y-1 text-amber-900 font-medium pr-1 leading-relaxed">
             {job.unclear.map((item, idx) => (
@@ -125,99 +131,109 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
       )}
 
       {/* Customer & Trade Info */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         {/* Trade Selector */}
-        <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1.5 leading-snug">
-            شعبہ / Trade
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-bold text-slate-700 leading-snug flex flex-col">
+            <span className="font-arabic">کاریگر کا شعبہ</span>
+            <span className="text-[10px] text-slate-400 font-normal">Technician Trade</span>
           </label>
-          <select
-            value={job.trade}
-            onChange={(e) => updateField("trade", e.target.value as Trade)}
-            className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-teal-600 focus:bg-white text-slate-800"
-          >
-            <option value="electrician">⚡ الیکٹریشن (Electrician)</option>
-            <option value="plumber">🔧 پلمبر (Plumber)</option>
-            <option value="ac">❄️ اے سی ٹیکنیشن (AC)</option>
-            <option value="other">🔨 دیگر کاریگر (Other)</option>
-          </select>
+          <div className="relative">
+            <select
+              value={job.trade}
+              onChange={(e) => updateField("trade", e.target.value as Trade)}
+              className="w-full p-3 bg-slate-50/80 border border-slate-200 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-emerald-600 focus:bg-white text-slate-800 appearance-none font-arabic"
+            >
+              <option value="electrician">الیکٹریشن</option>
+              <option value="plumber">پلمبر</option>
+              <option value="ac">اے سی ٹیکنیشن</option>
+              <option value="other">دیگر کاریگر</option>
+            </select>
+          </div>
         </div>
 
         {/* Customer Name */}
-        <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1.5 leading-snug">
-            گاہک کا نام / Customer Name
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-bold text-slate-700 leading-snug flex flex-col">
+            <span className="font-arabic">گاہک کا نام</span>
+            <span className="text-[10px] text-slate-400 font-normal">Customer Name</span>
           </label>
-          <input
-            type="text"
-            value={job.customer_name || ""}
-            onChange={(e) => updateField("customer_name", e.target.value)}
-            placeholder="مثال: طارق صاحب"
-            className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-teal-600 focus:bg-white text-slate-900 leading-relaxed"
-          />
+          <div className="relative">
+            <input
+              type="text"
+              value={job.customer_name || ""}
+              onChange={(e) => updateField("customer_name", e.target.value)}
+              placeholder="مثال: طارق صاحب"
+              className="w-full p-3 bg-slate-50/80 border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-emerald-600 focus:bg-white text-slate-900 leading-relaxed font-arabic"
+            />
+          </div>
         </div>
 
         {/* Customer Phone */}
-        <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1.5 leading-snug">
-            فون نمبر / Phone Number
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-bold text-slate-700 leading-snug flex flex-col">
+            <span className="font-arabic">فون نمبر</span>
+            <span className="text-[10px] text-slate-400 font-normal">Phone Number</span>
           </label>
           <input
             type="tel"
             value={job.customer_phone || ""}
             onChange={(e) => updateField("customer_phone", e.target.value)}
             placeholder="03001234567"
-            className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-teal-600 focus:bg-white text-slate-900 font-mono"
+            className="w-full p-3 bg-slate-50/80 border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-emerald-600 focus:bg-white text-slate-900 font-mono"
             dir="ltr"
           />
         </div>
 
         {/* Area */}
-        <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1.5 leading-snug">
-            علاقہ / Area (Karachi)
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-bold text-slate-700 leading-snug flex flex-col">
+            <span className="font-arabic">علاقہ اور پتہ</span>
+            <span className="text-[10px] text-slate-400 font-normal">Area and Address Karachi</span>
           </label>
           <input
             type="text"
             value={job.area || ""}
             onChange={(e) => updateField("area", e.target.value)}
-            placeholder="مثال: گلشن بلاک 5، ڈی ایچ اے، ناظم آباد"
-            className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-teal-600 focus:bg-white text-slate-900 leading-relaxed"
+            placeholder="مثال: گلشن اقبال، ڈی ایچ اے، ناظم آباد"
+            className="w-full p-3 bg-slate-50/80 border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-emerald-600 focus:bg-white text-slate-900 leading-relaxed font-arabic"
           />
         </div>
       </div>
 
       {/* Items Section */}
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between border-b pb-2 border-slate-200">
-          <div className="flex flex-col gap-1">
-            <h3 className="text-base font-bold text-teal-800 leading-relaxed">
+      <div className="flex flex-col gap-3.5 pt-2">
+        <div className="flex items-center justify-between border-b pb-3 border-slate-100">
+          <div className="flex flex-col">
+            <h3 className="text-base font-bold text-slate-900 leading-relaxed font-arabic">
               کام اور سامان کی تفصیل
             </h3>
-            <div className="text-xs text-slate-500 font-medium leading-tight">
-              Labor & Parts Items
-            </div>
+            <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
+              Labor and Parts Breakdown
+            </span>
           </div>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => addItem("labor")}
-              className="px-3 py-2 text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-lg min-h-[40px] leading-snug shadow-sm transition-colors"
+              className="px-3.5 py-2 text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl min-h-[44px] flex items-center gap-1.5 shadow-sm transition-all"
             >
-              + مزدوری (Labor)
+              <Plus className="w-3.5 h-3.5" />
+              <span className="font-arabic">مزدوری</span>
             </button>
             <button
               type="button"
               onClick={() => addItem("part")}
-              className="px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white rounded-lg min-h-[40px] leading-snug shadow-sm transition-colors"
+              className="px-3.5 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white rounded-xl min-h-[44px] flex items-center gap-1.5 shadow-sm transition-all"
             >
-              + سامان (Part)
+              <Plus className="w-3.5 h-3.5" />
+              <span className="font-arabic">سامان</span>
             </button>
           </div>
         </div>
 
         {job.items.length === 0 ? (
-          <div className="p-4 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300 leading-relaxed">
+          <div className="p-6 text-center text-xs text-slate-500 bg-slate-50/80 rounded-2xl border border-dashed border-slate-200 leading-relaxed">
             کوئی تفصیل درج نہیں ہے۔ اوپر بٹن سے مزدوری یا سامان شامل کریں۔
           </div>
         ) : (
@@ -227,41 +243,42 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
               return (
                 <div
                   key={idx}
-                  className={`p-3.5 rounded-xl border transition-all ${
+                  className={`p-4 rounded-2xl border transition-all ${
                     isMissingPrice
-                      ? "border-amber-400 bg-amber-50/60 ring-2 ring-amber-400/20"
-                      : "border-slate-200 bg-slate-50/70"
+                      ? "border-amber-300 bg-amber-50/40 ring-1 ring-amber-300/40"
+                      : "border-slate-200/90 bg-slate-50/60"
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center justify-between mb-2.5">
                     <span
-                      className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                      className={`text-[11px] font-bold px-3 py-1 rounded-full ${
                         item.kind === "labor"
-                          ? "bg-teal-100 text-teal-800 border border-teal-200"
-                          : "bg-amber-100 text-amber-900 border border-amber-200"
+                          ? "bg-emerald-100/80 text-emerald-800 border border-emerald-200/70"
+                          : "bg-amber-100/80 text-amber-900 border border-amber-200/70"
                       }`}
                     >
-                      {item.kind === "labor" ? "مزدوری (Labor)" : "سامان (Part)"}
+                      <span className="font-arabic">{item.kind === "labor" ? "مزدوری" : "سامان"}</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => removeItem(idx)}
-                      className="text-rose-500 hover:text-rose-700 text-xs font-bold px-2 py-1 rounded hover:bg-rose-50 transition-colors"
+                      className="text-rose-500 hover:text-rose-700 text-xs font-bold px-2.5 py-1 rounded-lg hover:bg-rose-50 transition-colors flex items-center gap-1"
                       aria-label="حذف کریں"
                     >
-                      ✕ حذف
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>حذف</span>
                     </button>
                   </div>
 
                   {/* Rate Card Preset Picker */}
                   {availableRates.length > 0 && item.kind === "labor" && (
-                    <div className="mb-2">
+                    <div className="mb-2.5">
                       <select
                         value={item.rate_card_id || ""}
                         onChange={(e) => handleRateCardSelect(idx, e.target.value)}
-                        className="w-full text-xs p-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:ring-1 focus:ring-teal-600"
+                        className="w-full text-xs p-2.5 bg-white border border-slate-200 rounded-xl text-slate-800 focus:ring-1 focus:ring-emerald-600 font-arabic"
                       >
-                        <option value="">-- ریٹ کارڈ سے منتخب کریں (Select Rate) --</option>
+                        <option value="">ریٹ کارڈ سے منتخب کریں</option>
                         {availableRates.map((r) => (
                           <option key={r.id} value={r.id}>
                             {r.name} - {r.price ?? "N/A"} روپے ({r.unit})
@@ -272,21 +289,22 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
                   )}
 
                   {/* Description Input */}
-                  <div className="mb-2">
+                  <div className="mb-2.5">
                     <input
                       type="text"
                       value={item.desc}
                       onChange={(e) => handleItemChange(idx, { desc: e.target.value })}
                       placeholder="کام یا سامان کی تفصیل..."
-                      className="w-full p-2 text-sm bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-teal-600 leading-relaxed text-slate-900"
+                      className="w-full p-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-600 leading-relaxed text-slate-900 font-arabic"
                     />
                   </div>
 
                   {/* Qty & Unit Price */}
-                  <div className="grid grid-cols-2 gap-2.5 items-center">
+                  <div className="grid grid-cols-2 gap-3 items-center">
                     <div>
                       <label className="block text-xs font-bold text-slate-600 mb-1 leading-snug">
-                        تعداد / Qty
+                        <span className="font-arabic">تعداد</span>
+                        <span className="text-[10px] text-slate-400 font-normal mr-1">Quantity</span>
                       </label>
                       <input
                         type="number"
@@ -297,24 +315,25 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
                             qty: Math.max(1, parseInt(e.target.value) || 1),
                           })
                         }
-                        className="w-full p-1.5 text-sm bg-white border border-slate-200 rounded-lg font-bold text-slate-900"
+                        className="w-full p-2 text-sm bg-white border border-slate-200 rounded-xl font-bold text-slate-900"
                       />
                     </div>
 
                     <div>
                       <div className="flex items-center justify-between mb-1">
                         <label className="block text-xs font-bold text-slate-600 leading-snug">
-                          فی یونٹ قیمت / Price
+                          <span className="font-arabic">فی یونٹ قیمت</span>
+                          <span className="text-[10px] text-slate-400 font-normal mr-1">Price PKR</span>
                         </label>
                         {isMissingPrice && (
                           <span className="text-[10px] text-rose-600 font-bold animate-pulse">
-                            قیمت درج کریں!
+                            قیمت درج کریں
                           </span>
                         )}
                       </div>
                       <input
                         type="number"
-                        placeholder="روپے (PKR)"
+                        placeholder="روپے"
                         value={item.unit_price ?? ""}
                         onChange={(e) =>
                           handleItemChange(idx, {
@@ -324,7 +343,7 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
                                 : Math.max(0, parseFloat(e.target.value) || 0),
                           })
                         }
-                        className={`w-full p-1.5 text-sm rounded-lg font-bold font-mono ${
+                        className={`w-full p-2 text-sm rounded-xl font-bold font-mono ${
                           isMissingPrice
                             ? "bg-amber-50 border-2 border-rose-500 text-rose-700"
                             : "bg-white border border-slate-200 text-slate-900"
@@ -340,10 +359,11 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
       </div>
 
       {/* Advance Paid & Notes */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200">
-        <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1.5 leading-snug">
-            ایڈوانس رقم (وصول شدہ) / Advance Paid
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-slate-100">
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-bold text-slate-700 leading-snug flex flex-col">
+            <span className="font-arabic">وصول شدہ ایڈوانس</span>
+            <span className="text-[10px] text-slate-400 font-normal">Advance Received</span>
           </label>
           <div className="relative">
             <input
@@ -353,45 +373,48 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
               onChange={(e) =>
                 updateField("advance_paid", Math.max(0, parseFloat(e.target.value) || 0))
               }
-              className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-emerald-700 focus:ring-2 focus:ring-teal-600 font-mono"
+              className="w-full p-3 bg-slate-50/80 border border-slate-200 rounded-2xl text-sm font-bold text-emerald-700 focus:ring-2 focus:ring-emerald-600 font-mono"
             />
-            <span className="absolute left-3 top-2.5 text-xs text-slate-400 font-semibold">
+            <span className="absolute left-3 top-3 text-xs text-slate-400 font-semibold font-mono">
               PKR
             </span>
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1.5 leading-snug">
-            اضافی نوٹس / Notes
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-bold text-slate-700 leading-snug flex flex-col">
+            <span className="font-arabic">اضافی نوٹس</span>
+            <span className="text-[10px] text-slate-400 font-normal">Additional Notes</span>
           </label>
           <input
             type="text"
             value={job.notes || ""}
             onChange={(e) => updateField("notes", e.target.value)}
-            placeholder="مثال: کام چیک کر کے تسلی کر دی ہے"
-            className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-teal-600 leading-relaxed text-slate-900"
+            placeholder="مثال: کام تسلی بخش مکمل ہوا"
+            className="w-full p-3 bg-slate-50/80 border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-emerald-600 leading-relaxed text-slate-900 font-arabic"
           />
         </div>
       </div>
 
       {/* Totals Summary (exclusively via totals()) */}
-      <div className="p-4 bg-teal-900 text-white rounded-xl flex flex-col gap-2.5 shadow-sm">
-        <div className="flex justify-between items-center text-xs text-teal-100">
-          <span>کل رقم / Subtotal:</span>
+      <div className="p-4 bg-slate-900 text-white rounded-2xl flex flex-col gap-2.5 shadow-sm">
+        <div className="flex justify-between items-center text-xs text-slate-300">
+          <span className="font-arabic">کل رقم</span>
           <span className="font-bold text-sm text-white font-mono">Rs. {subtotal}</span>
         </div>
-        <div className="flex justify-between items-center text-xs text-emerald-300">
-          <span>وصول شدہ ایڈوانس / Advance:</span>
+        <div className="flex justify-between items-center text-xs text-emerald-400">
+          <span className="font-arabic">وصول شدہ ایڈوانس</span>
           <span className="font-bold text-sm font-mono">- Rs. {job.advance_paid}</span>
         </div>
-        <div className="h-px bg-teal-700/50 my-0.5" />
+        <div className="h-px bg-slate-800 my-0.5" />
         <div className="flex justify-between items-center text-sm font-bold">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-base text-amber-300 leading-relaxed font-bold">
+          <div className="flex flex-col">
+            <span className="text-base text-amber-300 leading-relaxed font-bold font-arabic">
               باقی واجب الادا
             </span>
-            <span className="text-xs text-teal-200 leading-tight">Net Balance Payable</span>
+            <span className="text-[10px] text-slate-400 font-normal uppercase tracking-wider">
+              Net Balance Payable
+            </span>
           </div>
           <span className="text-xl font-black text-amber-300 font-mono">
             Rs. {balance}
@@ -399,32 +422,33 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
         </div>
 
         {missingPrices.length > 0 && (
-          <div className="mt-1 pt-2 border-t border-teal-800 text-xs text-amber-300 leading-relaxed">
-            ⚠️ توجہ: درج ذیل آئٹمز کی قیمت درج نہیں ہے: {missingPrices.join("، ")}
+          <div className="mt-1 pt-2 border-t border-slate-800 text-xs text-amber-300 leading-relaxed flex items-center gap-1.5">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
+            <span>توجہ: درج ذیل آئٹمز کی قیمت درج نہیں ہے: {missingPrices.join("، ")}</span>
           </div>
         )}
       </div>
 
       {/* Action Buttons */}
-      <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+      <div className="flex flex-col sm:flex-row gap-3 pt-2">
         <button
           type="button"
           onClick={handleSave}
-          className="flex-1 py-3 px-4 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-bold flex flex-col items-center justify-center gap-1 transition-all active:scale-98 shadow-sm min-h-[48px]"
+          className="flex-1 py-3 px-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-2xl font-bold flex flex-col items-center justify-center gap-0.5 transition-all active:scale-98 shadow-sm min-h-[48px]"
         >
-          <span className="text-base leading-relaxed font-bold">محفوظ کریں اور رسید دیکھیں</span>
-          <span className="text-xs font-normal text-white/80 leading-tight">
-            Save & Generate Invoice
+          <span className="text-base leading-relaxed font-bold font-arabic">محفوظ کریں اور رسید دیکھیں</span>
+          <span className="text-[10px] font-normal text-emerald-100 leading-tight">
+            Save and Generate Invoice
           </span>
         </button>
 
         <button
           type="button"
           onClick={onCancel}
-          className="py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex flex-col items-center justify-center gap-1 min-h-[48px] transition-colors"
+          className="py-3 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl font-bold flex flex-col items-center justify-center gap-0.5 min-h-[48px] transition-colors"
         >
-          <span className="text-sm leading-relaxed">منسوخ کریں</span>
-          <span className="text-xs font-normal text-slate-500 leading-tight">Cancel</span>
+          <span className="text-sm leading-relaxed font-arabic">منسوخ کریں</span>
+          <span className="text-[10px] font-normal text-slate-400 leading-tight">Cancel</span>
         </button>
       </div>
     </div>

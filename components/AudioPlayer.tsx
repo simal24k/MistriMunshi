@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import type { JobCard } from "@/lib/types";
 import { totals } from "@/lib/totals";
+import { Volume2, Square, Loader2 } from "lucide-react";
 
 interface AudioPlayerProps {
   job: JobCard;
@@ -80,7 +81,7 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
 
   const fallbackBrowserSpeech = () => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      alert("آواز کی سہولت دستیاب نہیں ہے / Speech synthesis not supported");
+      alert("آواز کی سہولت دستیاب نہیں ہے");
       setIsPlaying(false);
       return;
     }
@@ -111,63 +112,43 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
   };
 
   return (
-    <div className="w-full bg-teal-50/70 border border-teal-200/80 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-sm no-print">
+    <div className="w-full bg-emerald-50/60 border border-emerald-200/60 rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-sm no-print" dir="rtl">
       <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={handleSpeak}
           disabled={isLoading}
-          className={`w-12 h-12 rounded-full flex items-center justify-center transition-all shadow-sm active:scale-95 min-h-[48px] min-w-[48px] ${
+          className={`w-11 h-11 rounded-full flex items-center justify-center transition-all shadow-sm active:scale-95 min-h-[44px] min-w-[44px] ${
             isPlaying
               ? "bg-rose-600 text-white ring-4 ring-rose-600/20"
-              : "bg-teal-700 text-white hover:bg-teal-800 ring-2 ring-teal-600/20"
+              : "bg-emerald-700 text-white hover:bg-emerald-800 ring-2 ring-emerald-600/20"
           }`}
           aria-label={isPlaying ? "آواز بند کریں" : "رسید بول کر سنائیں"}
         >
           {isLoading ? (
-            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            <Loader2 className="w-5 h-5 animate-spin" />
           ) : isPlaying ? (
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="w-6 h-6"
-              fill="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <rect x="6" y="6" width="12" height="12" rx="1.5" />
-            </svg>
+            <Square className="w-4 h-4 fill-white" />
           ) : (
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="w-6 h-6"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"
-              />
-            </svg>
+            <Volume2 className="w-5 h-5" />
           )}
         </button>
 
-        <div className="flex flex-col gap-0.5">
-          <div className="text-base font-bold text-teal-900 leading-relaxed">
+        <div className="flex flex-col">
+          <span className="text-sm font-bold text-slate-900 leading-relaxed font-arabic">
             {isPlaying ? "رسید سنائی جا رہی ہے..." : "رسید بول کر سنائیں"}
-          </div>
-          <div className="text-xs text-teal-700/80 font-medium leading-tight">
-            {isPlaying ? "Playing voice receipt..." : "Voice Invoice Reader (Urdu)"}
-          </div>
+          </span>
+          <span className="text-[10px] text-slate-400 font-medium leading-none">
+            {isPlaying ? "Playing voice receipt" : "Voice Invoice Reader Urdu"}
+          </span>
         </div>
       </div>
 
       {isPlaying && (
-        <div className="flex items-center gap-1">
-          <span className="w-1.5 h-4 bg-teal-600 rounded-full animate-bounce [animation-delay:-0.3s]" />
-          <span className="w-1.5 h-6 bg-teal-600 rounded-full animate-bounce [animation-delay:-0.15s]" />
-          <span className="w-1.5 h-3 bg-teal-600 rounded-full animate-bounce" />
+        <div className="flex items-center gap-1 pl-2">
+          <span className="w-1 h-3.5 bg-emerald-600 rounded-full animate-bounce [animation-delay:-0.3s]" />
+          <span className="w-1 h-5 bg-emerald-600 rounded-full animate-bounce [animation-delay:-0.15s]" />
+          <span className="w-1 h-2.5 bg-emerald-600 rounded-full animate-bounce" />
         </div>
       )}
     </div>

@@ -5,46 +5,75 @@
     --font-naskh: var(--font-naskh, "Noto Naskh Arabic", system-ui, sans-serif);
     --font-nastaliq: var(--font-nastaliq, "Noto Nastaliq Urdu", serif);
     
-    /* Modern Pakistani Fintech Palette (Deep Emerald Teal & Warm Saffron) */
-    --brand-teal: #0F766E;
-    --brand-teal-dark: #115E59;
-    --brand-teal-light: #F0FDFA;
-    --brand-gold: #D97706;
-    --slate-bg: #F8FAFC;
-    --card-white: #FFFFFF;
-    --green-paid: #16A34A;
-    --red-unpaid: #DC2626;
+    /* Minimalist Fintech Craft Palette */
+    --ambient-sage: #EEF5F0;
+    --ambient-sage-light: #F4F8F5;
+    --fintech-bg: #F8F9FA;
+    --fintech-card: #FFFFFF;
+    --fintech-strip: #F4F5F7;
+    --emerald-primary: #0F766E;
+    --emerald-deep: #0D5F58;
+    --emerald-glow: #14B8A6;
+    --emerald-soft: #E6F4EA;
+    --obsidian-dark: #0B1E19;
+    --obsidian-card: #132A24;
+    --paid-green: #10B981;
+    --unpaid-rose: #EF4444;
+    --amber-accent: #D97706;
   }
 
   body {
     font-family: var(--font-naskh);
-    color: #0F172A;
-    background-color: #F8FAFC;
+    color: #111827;
+    background-color: var(--fintech-bg);
+    background-image: radial-gradient(ellipse 140% 45% at 50% -15%, #E2EFE7 0%, #EEF5F0 50%, #F8F9FA 100%);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Reserved exclusively for Brand Header and Main Receipt Title */
+  /* Reserved exclusively for Brand Header title "مستری منشی" */
   .font-nastaliq {
     font-family: var(--font-nastaliq);
   }
 }
 
-/* Minimum 48px touch targets for mobile accessibility */
+/* Touch targets >= 48px */
 button, input, select, textarea, a.interactive-btn {
   min-height: 48px;
 }
 
-/* Smooth glassmorphic backdrop */
-.glass-nav {
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+/* Tabular figures for clean financial number alignment */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Floating pill glassmorphic bar */
+.glass-pill-nav {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 10px 30px -5px rgba(15, 118, 110, 0.12), 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+/* Smooth hero card obsidian-emerald glow */
+.hero-emerald-card {
+  background: linear-gradient(135deg, #0B251E 0%, #0F4D3E 50%, #115E59 100%);
+  box-shadow: 0 20px 40px -15px rgba(15, 118, 110, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+}
+
+/* Subtle card styling */
+.fintech-card {
+  background: #FFFFFF;
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02);
 }
 
 /* Print styles for Receipt / Invoice PDF generation */
 @media print {
   body {
     background: #ffffff !important;
+    background-image: none !important;
     color: #000000 !important;
   }
 

@@ -4,14 +4,32 @@ import { useState, useEffect } from "react";
 import type { JobCard } from "@/lib/types";
 import { totals } from "@/lib/totals";
 import { useStore } from "@/lib/store";
+import {
+  Send,
+  CheckCircle2,
+  MapPin,
+  Receipt,
+  X,
+  Sparkles,
+} from "lucide-react";
 
 interface UdharListProps {
+  jobs?: JobCard[];
   onSelectJob?: (job: JobCard) => void;
+  onTogglePaid?: (id: string) => void;
   initialRemindJobId?: string | null;
 }
 
-export function UdharList({ onSelectJob, initialRemindJobId }: UdharListProps) {
-  const { jobs, togglePaid } = useStore();
+export function UdharList({
+  jobs: propsJobs,
+  onSelectJob,
+  onTogglePaid,
+  initialRemindJobId,
+}: UdharListProps) {
+  const store = useStore();
+  const jobs = propsJobs || store.jobs;
+  const togglePaid = onTogglePaid || store.togglePaid;
+
   const [remindModalJob, setRemindModalJob] = useState<JobCard | null>(null);
   const [remindMessage, setRemindMessage] = useState<string>("");
   const [isSendingRemind, setIsSendingRemind] = useState<boolean>(false);
@@ -94,27 +112,35 @@ export function UdharList({ onSelectJob, initialRemindJobId }: UdharListProps) {
     setRemindModalJob(null);
   };
 
+  const getInitials = (name?: string) => {
+    if (!name) return "MM";
+    const clean = name.replace(/[^a-zA-Z\s]/g, "").trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return name.slice(0, 2).toUpperCase();
+  };
+
   return (
-    <div className="w-full flex flex-col gap-4 p-4">
-      {/* Header & Outstanding Banner in Emerald Teal */}
-      <div className="bg-teal-800 text-white p-5 rounded-2xl shadow-sm border border-teal-900/20 flex justify-between items-center">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-bold text-amber-300 leading-relaxed">
+    <div className="w-full flex flex-col gap-4">
+      {/* Header & Outstanding Banner in Obsidian/Emerald Glow */}
+      <div className="hero-emerald-card text-white p-5 rounded-3xl shadow-lg flex justify-between items-center relative overflow-hidden">
+        <div className="flex flex-col text-right relative z-10">
+          <span className="text-xs font-bold text-emerald-200">
             ادھار کھاتہ اور وصولیاں
-          </h2>
-          <div className="text-xs text-white/80 leading-tight">
-            Udhar / Outstanding Balances
-          </div>
-          <div className="text-[11px] text-white/70 mt-0.5 leading-snug">
+          </span>
+          <span className="text-[10px] text-emerald-300/80">
+            Udhar and Outstanding Balances
+          </span>
+          <span className="text-[11px] text-emerald-100 mt-1 font-medium">
             غیر ادا شدہ بل: {unpaidJobs.length} عدد
-          </div>
+          </span>
         </div>
 
-        <div className="text-left" dir="ltr">
-          <span className="text-[10px] text-white/75 uppercase block font-semibold">
+        <div className="text-left relative z-10" dir="ltr">
+          <span className="text-[10px] text-emerald-200 uppercase block font-semibold">
             Total Outstanding
           </span>
-          <span className="text-2xl font-black text-rose-600 bg-white px-2.5 py-1 rounded-lg inline-block shadow-sm font-mono">
+          <span className="text-2xl font-black text-white px-3 py-1 rounded-xl inline-block bg-white/10 backdrop-blur-xs font-mono tabular-nums border border-white/10 mt-0.5">
             Rs. {totalOutstanding}
           </span>
         </div>
@@ -122,154 +148,189 @@ export function UdharList({ onSelectJob, initialRemindJobId }: UdharListProps) {
 
       {/* Unpaid List */}
       {unpaidJobs.length === 0 ? (
-        <div className="p-8 text-center bg-white rounded-2xl border-2 border-dashed border-emerald-300 flex flex-col items-center gap-2 shadow-sm">
-          <span className="text-4xl">🎉</span>
-          <div className="text-lg font-bold text-emerald-700 leading-relaxed">
-            کوئی ادھار باقی نہیں ہے!
+        <div className="p-8 text-center bg-white rounded-3xl border border-dashed border-emerald-300 flex flex-col items-center gap-2 shadow-sm">
+          <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center">
+            <Sparkles className="w-6 h-6" />
+          </div>
+          <div className="text-base font-bold text-emerald-800 leading-relaxed">
+            کوئی ادھار باقی نہیں ہے
           </div>
           <div className="text-xs text-slate-500 leading-tight">
-            تمام گاہکوں نے بل ادا کر دیا ہے۔ All accounts are cleared!
+            تمام گاہکوں نے بل ادا کر دیا ہے All accounts are cleared
           </div>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
           {unpaidJobs.map((job) => {
             const { balance } = totals(job);
+            const initials = getInitials(job.customer_name);
             return (
               <div
                 key={job.id}
-                className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:border-teal-400 transition-all flex flex-col gap-3 overflow-hidden"
+                className="fintech-card rounded-3xl p-4 flex flex-col gap-3 hover:border-teal-300 transition-all overflow-hidden"
               >
                 <div className="flex justify-between items-start">
-                  <div>
-                    <h3 className="font-bold text-base text-slate-900 flex items-center gap-1.5 leading-relaxed">
-                      <span>{job.customer_name || "گاہک"}</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200/60 font-medium">
-                        {job.trade}
-                      </span>
-                    </h3>
-                    <div className="text-xs text-slate-500 font-mono mt-0.5" dir="ltr">
-                      {job.customer_phone || "فون درج نہیں"}
+                  <div className="flex items-start gap-3">
+                    <div className="w-11 h-11 rounded-full bg-teal-50 text-teal-900 flex items-center justify-center font-bold text-xs tracking-wider border border-teal-200 shrink-0">
+                      {initials}
                     </div>
-                    {job.area && (
-                      <div className="text-xs text-slate-500 mt-0.5 leading-snug">
-                        📍 {job.area}
+                    <div className="flex flex-col text-right">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-bold text-base text-slate-900 leading-snug">
+                          {job.customer_name || "گاہک Customer"}
+                        </span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200/80 font-medium">
+                          {job.trade}
+                        </span>
                       </div>
-                    )}
+                      <div className="text-xs text-slate-500 font-mono mt-0.5" dir="ltr">
+                        {job.customer_phone || "فون درج نہیں No Phone"}
+                      </div>
+                      {job.area && (
+                        <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1 justify-end">
+                          <span>{job.area}</span>
+                          <MapPin className="w-3 h-3 text-slate-400" />
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   <div className="text-left" dir="ltr">
-                    <span className="text-xs text-rose-600 font-bold block">
-                      بقایا ادھار:
+                    <span className="text-[10px] text-slate-400 uppercase block font-semibold">
+                      بقایا ادھار
                     </span>
-                    <span className="text-lg font-black text-rose-600 font-mono">
+                    <span className="text-base font-bold font-mono text-rose-600 tabular-nums">
                       Rs. {balance}
                     </span>
                   </div>
                 </div>
 
-                {/* Items Quick Preview */}
-                <div className="text-xs text-slate-600 bg-slate-50 border border-slate-100 p-2.5 rounded-xl leading-relaxed">
-                  <span className="font-semibold text-slate-800">کام: </span>
-                  {job.items.map((i) => i.desc).join("، ") || "تفصیل موجود نہیں"}
+                {/* Job Items Summary */}
+                <div className="bg-slate-50 p-2.5 rounded-2xl text-xs text-slate-700 flex flex-col gap-1 border border-slate-100">
+                  <div className="flex justify-between font-medium">
+                    <span className="text-slate-500 text-[11px]">کام کی تفصیل:</span>
+                    <span className="text-slate-800 truncate max-w-[220px]">
+                      {job.items.map((i) => i.desc).join(", ")}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Action Buttons */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 border-t border-slate-100">
-                  {/* Mark Paid Toggle */}
-                  <button
-                    type="button"
-                    onClick={() => job.id && togglePaid(job.id)}
-                    className="py-3 px-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 rounded-xl font-bold flex flex-col items-center justify-center gap-1 min-h-[52px] transition-colors"
-                  >
-                    <span className="text-xs leading-relaxed font-bold">ادا ہو گیا ✓</span>
-                    <span className="text-[10px] font-normal leading-tight">Mark Paid</span>
-                  </button>
-
-                  {/* Send WhatsApp Reminder */}
+                <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
                   <button
                     type="button"
                     onClick={() => handleOpenRemindModal(job)}
-                    className="py-3 px-2 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-xl font-bold flex flex-col items-center justify-center gap-1 min-h-[52px] shadow-sm transition-colors"
+                    className="py-2.5 px-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
                   >
-                    <span className="text-xs leading-relaxed font-bold">یاد دہانی بھیجیں</span>
-                    <span className="text-[10px] font-normal leading-tight">Remind WA</span>
+                    <Send className="w-3.5 h-3.5" />
+                    <span>یاد دہانی بھیجیں Remind</span>
                   </button>
 
-                  {/* View Invoice */}
-                  {onSelectJob && (
-                    <button
-                      type="button"
-                      onClick={() => onSelectJob(job)}
-                      className="col-span-2 sm:col-span-1 py-3 px-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-bold flex flex-col items-center justify-center gap-1 min-h-[52px] shadow-sm transition-colors"
-                    >
-                      <span className="text-xs leading-relaxed font-bold">رسید دیکھیں</span>
-                      <span className="text-[10px] font-normal text-white/80 leading-tight">View Bill</span>
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => togglePaid(job.id!)}
+                    className="py-2.5 px-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>ادا ہو گیا Mark Paid</span>
+                  </button>
                 </div>
+
+                {onSelectJob && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectJob(job)}
+                    className="w-full py-2 rounded-2xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold transition-colors flex items-center justify-center gap-1 border border-teal-200"
+                  >
+                    <Receipt className="w-3.5 h-3.5 text-teal-700" />
+                    <span>رسید دیکھیں View Receipt</span>
+                  </button>
+                )}
               </div>
             );
           })}
         </div>
       )}
 
-      {/* WhatsApp Remind Modal */}
+      {/* WhatsApp Reminder Modal */}
       {remindModalJob && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm bg-white rounded-2xl p-5 shadow-2xl flex flex-col gap-4 text-slate-900 border border-slate-200">
-            <div className="flex justify-between items-center border-b pb-2 border-slate-200">
-              <div className="flex flex-col gap-0.5">
-                <h3 className="text-base font-bold text-teal-800 leading-relaxed">
-                  واٹس ایپ ادھار یاد دہانی
-                </h3>
-                <span className="text-[10px] text-slate-500 leading-tight">
-                  WhatsApp Reminder Modal
-                </span>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl border border-slate-100 flex flex-col gap-4 animate-in slide-in-from-bottom duration-300">
+            <div className="flex justify-between items-center pb-2 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center">
+                  <Send className="w-4 h-4" />
+                </div>
+                <div className="flex flex-col text-right">
+                  <h3 className="font-bold text-sm text-slate-900 leading-tight">
+                    واٹس ایپ یاد دہانی
+                  </h3>
+                  <span className="text-[10px] text-slate-500">
+                    WhatsApp Reminder Message
+                  </span>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => setRemindModalJob(null)}
-                className="text-slate-400 hover:text-slate-600 text-lg font-bold p-1 rounded-lg"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="text-xs text-slate-600 leading-snug">
-              گاہک: <b>{remindModalJob.customer_name}</b> ({remindModalJob.customer_phone || "نمبر نہیں ہے"})
+            <div className="text-xs text-slate-600 flex flex-col gap-1 text-right">
+              <div>
+                <span className="font-bold text-slate-800">گاہک: </span>
+                <span>{remindModalJob.customer_name}</span>
+              </div>
+              <div>
+                <span className="font-bold text-slate-800">فون: </span>
+                <span className="font-mono" dir="ltr">
+                  {remindModalJob.customer_phone || "درج نہیں"}
+                </span>
+              </div>
+              <div>
+                <span className="font-bold text-slate-800">بقایا رقم: </span>
+                <span className="font-mono font-bold text-rose-600 tabular-nums">
+                  Rs. {totals(remindModalJob).balance}
+                </span>
+              </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold mb-1 leading-snug text-slate-700">
-                پیغام کا متن (Urdu Message):
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-bold text-slate-700 text-right">
+                پیغام کی تدوین Edit Message:
               </label>
               <textarea
                 rows={5}
                 value={remindMessage}
                 onChange={(e) => setRemindMessage(e.target.value)}
-                className="w-full p-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-600 focus:bg-white text-right leading-relaxed text-slate-900"
-                dir="rtl"
+                disabled={isSendingRemind}
+                className="w-full p-3 rounded-2xl border border-slate-200 bg-slate-50 text-xs text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
+              {isSendingRemind && (
+                <span className="text-[11px] text-amber-600 text-right animate-pulse">
+                  منشی واٹس ایپ میسج ترتیب دے رہا ہے...
+                </span>
+              )}
             </div>
 
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={handleSendWhatsApp}
-                disabled={isSendingRemind}
-                className="flex-1 py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex flex-col items-center justify-center gap-1 min-h-[48px] shadow-sm transition-colors"
-              >
-                <span className="text-sm leading-relaxed">واٹس ایپ پر بھیجیں</span>
-                <span className="text-xs text-white/80 leading-tight font-normal">Open WhatsApp</span>
-              </button>
+            <div className="flex gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setRemindModalJob(null)}
-                className="py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex flex-col items-center justify-center gap-1 min-h-[48px] transition-colors"
+                className="flex-1 py-2.5 rounded-2xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition-colors"
               >
-                <span className="text-xs leading-relaxed">منسوخ</span>
-                <span className="text-[10px] font-normal leading-tight">Cancel</span>
+                منسوخ Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSendWhatsApp}
+                className="flex-1 py-2.5 rounded-2xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>بھیجیں Send WA</span>
               </button>
             </div>
           </div>

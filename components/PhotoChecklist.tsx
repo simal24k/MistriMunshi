@@ -2,6 +2,15 @@
 
 import { useState, useRef } from "react";
 import type { Trade } from "@/lib/types";
+import {
+  Camera,
+  AlertTriangle,
+  Zap,
+  Wrench,
+  Snowflake,
+  Hammer,
+  Sparkles,
+} from "lucide-react";
 
 interface ChecklistItem {
   id: string;
@@ -233,83 +242,76 @@ export function PhotoChecklist() {
   const completedCount = checklist.filter((c) => c.checked).length;
 
   return (
-    <div className="w-full flex flex-col gap-4 p-4">
+    <div className="w-full flex flex-col gap-4">
       {/* Header */}
-      <div className="border-b pb-3 border-slate-200">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-bold text-teal-800 leading-relaxed">
+      <div className="border-b pb-3 border-slate-200 px-1">
+        <div className="flex flex-col text-right">
+          <h2 className="text-base font-bold text-slate-800 leading-tight">
             فوٹو چیک لسٹ اور معائنہ
           </h2>
-          <div className="text-xs text-slate-500 leading-tight">
-            Photo Inspection & Safety Checklist (Gemini Assisted)
-          </div>
+          <span className="text-xs text-slate-500">
+            Photo Inspection and Safety Checklist
+          </span>
         </div>
       </div>
 
       {/* MANDATORY SAFETY BANNER (Rule 8) */}
-      <div className="p-4 bg-rose-50 border border-rose-300 rounded-2xl flex flex-col gap-2.5">
-        <div className="flex items-center gap-2 text-rose-700 font-bold">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="w-6 h-6 flex-shrink-0"
-            viewBox="0 0 20 20"
-            fill="currentColor"
-          >
-            <path
-              fillRule="evenodd"
-              d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
-              clipRule="evenodd"
-            />
-          </svg>
-          <span className="text-base text-rose-700 font-bold leading-relaxed">
-            ⚠️ لازمی سیفٹی انتباہ / MANDATORY SAFETY CAUTION
+      <div className="p-4 bg-rose-50 border border-rose-200 rounded-3xl flex flex-col gap-2 shadow-2xs">
+        <div className="flex items-center gap-2 text-rose-800 font-bold">
+          <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
+          <span className="text-sm font-bold leading-tight">
+            لازمی سیفٹی انتباہ Mandatory Safety Caution
           </span>
         </div>
         <p className="text-xs text-slate-800 font-medium leading-relaxed" dir="rtl">
-          مین سوئچ / گیس والو ہمیشہ پہلے بند کریں۔ لائیو وائر (زندہ تار) یا کھلی گیس کو
-          ہرگز ہاتھ نہ لگائیں! کسی بھی معائنے سے قبل پاور سپلائی کی تصدیق لازمی ہے۔
+          مین سوئچ یا گیس والو ہمیشہ پہلے بند کریں۔ لائیو وائر (زندہ تار) یا کھلی گیس کو
+          ہرگز ہاتھ نہ لگائیں۔ کسی بھی معائنے سے قبل پاور سپلائی کی تصدیق لازمی ہے۔
         </p>
-        <div className="text-[11px] text-slate-500 font-mono leading-tight" dir="ltr">
-          Never handle live wires or unsealed gas valves. Ensure breaker/gas cutoff before inspection.
-        </div>
+        <span className="text-[11px] text-slate-500 font-mono leading-tight" dir="ltr">
+          Never handle live wires or unsealed gas valves. Ensure breaker or gas cutoff before inspection.
+        </span>
       </div>
 
       {/* Trade Selector */}
       <div className="flex flex-col gap-1.5">
-        <label className="block text-xs font-bold text-slate-700 leading-snug">
-          کام کا شعبہ منتخب کریں / Select Trade:
+        <label className="block text-xs font-bold text-slate-700 leading-snug px-1">
+          کام کا شعبہ Select Trade
         </label>
         <div className="grid grid-cols-4 gap-1.5">
           {(
             [
-              { id: "electrician", label: "⚡ برقی", en: "Elec" },
-              { id: "plumber", label: "🔧 پلمبر", en: "Plumb" },
-              { id: "ac", label: "❄️ اے سی", en: "AC" },
-              { id: "other", label: "🔨 دیگر", en: "Other" },
+              { id: "electrician", icon: Zap, label: "برقی", en: "Elec" },
+              { id: "plumber", icon: Wrench, label: "پلمبر", en: "Plumb" },
+              { id: "ac", icon: Snowflake, label: "اے سی", en: "AC" },
+              { id: "other", icon: Hammer, label: "دیگر", en: "Other" },
             ] as const
-          ).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => {
-                setTrade(t.id);
-                if (imagePreview) generateFallbackChecklist(t.id);
-              }}
-              className={`py-3 px-2 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-1 min-h-[52px] transition-all ${
-                trade === t.id
-                  ? "bg-teal-700 text-white shadow-sm ring-1 ring-teal-800"
-                  : "bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50"
-              }`}
-            >
-              <span className="leading-none">{t.label}</span>
-              <span className="text-[10px] opacity-80 leading-tight font-normal">{t.en}</span>
-            </button>
-          ))}
+          ).map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setTrade(t.id);
+                  if (imagePreview) generateFallbackChecklist(t.id);
+                }}
+                className={`py-2.5 px-2 rounded-2xl text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all ${
+                  trade === t.id
+                    ? "bg-teal-800 text-white shadow-2xs ring-1 ring-teal-900"
+                    : "bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span className="leading-tight">{t.label}</span>
+                <span className="text-[10px] opacity-80 leading-none font-normal">{t.en}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* Photo Capture & Upload Box */}
-      <div className="bg-white p-4 rounded-2xl border-2 border-dashed border-teal-600/30 flex flex-col items-center text-center gap-3">
+      <div className="bg-white p-5 rounded-3xl border-2 border-dashed border-teal-600/30 flex flex-col items-center text-center gap-3">
         <input
           type="file"
           ref={fileInputRef}
@@ -322,126 +324,102 @@ export function PhotoChecklist() {
 
         {imagePreview ? (
           <div className="flex flex-col items-center gap-2.5 w-full">
-            <div className="relative w-full max-h-56 overflow-hidden rounded-xl border border-slate-200">
+            <div className="relative w-full max-h-56 overflow-hidden rounded-2xl border border-slate-200">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={imagePreview}
                 alt="Job inspection"
                 className="w-full h-auto object-cover max-h-56"
               />
-              <span className="absolute bottom-2 left-2 px-2.5 py-1 bg-black/70 text-white text-[10px] rounded font-mono">
+              <span className="absolute bottom-2 left-2 px-2.5 py-0.5 bg-black/70 text-white text-[10px] rounded-full font-mono">
                 Max 1024px JPEG (0.75)
               </span>
             </div>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="text-xs text-teal-700 underline font-bold mt-1 py-1"
+              className="text-xs text-teal-800 underline font-bold mt-1 py-1"
             >
-              دوسری تصویر لیں / Retake Photo
+              دوسری تصویر تبدیل کریں Change Photo
             </button>
           </div>
         ) : (
-          <div className="flex flex-col items-center gap-2.5 py-4">
-            <div className="w-16 h-16 rounded-full bg-teal-50 border border-teal-200/80 flex items-center justify-center text-2xl text-teal-800">
-              📸
+          <div className="flex flex-col items-center gap-2 py-2">
+            <div className="w-14 h-14 rounded-full bg-teal-50 text-teal-800 flex items-center justify-center">
+              <Camera className="w-7 h-7" />
             </div>
-            <div className="flex flex-col gap-0.5 items-center">
-              <div className="text-base font-bold text-slate-900 leading-relaxed">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm font-bold text-slate-800">
                 کام یا سامان کی تصویر کھینچیں
-              </div>
-              <div className="text-xs text-slate-500 max-w-xs leading-relaxed">
-                تصویر خودکار طور پر 1024px کینوس پر ری سائز ہوگی اور سیفٹی چیک لسٹ بنے گی
-              </div>
+              </span>
+              <span className="text-xs text-slate-500">
+                Take Photo or Upload Inspection
+              </span>
             </div>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="mt-2 py-3 px-6 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-bold flex flex-col items-center justify-center gap-1 shadow-sm min-h-[48px] transition-colors"
+              className="mt-2 py-2.5 px-5 rounded-2xl bg-teal-800 hover:bg-teal-900 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
             >
-              <span className="text-sm leading-relaxed">کیمرہ کھولیں یا فائل منتخب کریں</span>
-              <span className="text-xs leading-tight font-normal text-teal-100">Take Photo / Upload</span>
+              <Camera className="w-4 h-4" />
+              <span>کیمرہ کھولیں یا فائل منتخب کریں Open Camera</span>
             </button>
+          </div>
+        )}
+
+        {isAnalyzing && (
+          <div className="flex items-center gap-2 text-xs text-teal-800 font-bold animate-pulse">
+            <Sparkles className="w-4 h-4 animate-spin text-teal-600" />
+            <span>تصویر کا تجزیہ ہو رہا ہے Analyzing Photo</span>
+          </div>
+        )}
+
+        {errorMsg && (
+          <div className="text-xs text-rose-600 bg-rose-50 p-2 rounded-xl border border-rose-200 w-full">
+            {errorMsg}
           </div>
         )}
       </div>
 
-      {isAnalyzing && (
-        <div className="p-3 bg-teal-50 rounded-xl border border-teal-200 flex items-center justify-center gap-3 animate-pulse">
-          <div className="w-5 h-5 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
-          <span className="text-xs font-bold text-teal-800 leading-relaxed">
-            تصویر کا تجزیہ اور سیفٹی پوائنٹس تیار ہو رہے ہیں...
-          </span>
-        </div>
-      )}
-
-      {errorMsg && (
-        <div className="p-3 bg-rose-50 text-rose-700 rounded-xl text-xs border border-rose-200 leading-relaxed">
-          {errorMsg}
-        </div>
-      )}
-
       {/* Generated Checklist */}
       {checklist.length > 0 && (
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col gap-3">
-          <div className="flex justify-between items-center border-b pb-2 border-slate-100">
-            <div className="flex flex-col gap-0.5">
-              <h3 className="text-base font-bold text-slate-900 leading-relaxed">
-                کام کے بعد تسلی کی چیک لسٹ
-              </h3>
-              <div className="text-xs text-slate-500 leading-tight">Quality & Safety Check Items</div>
-            </div>
-            <span
-              className={`text-xs font-bold px-2.5 py-1 rounded-full ${
-                completedCount === checklist.length
-                  ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                  : "bg-teal-100 text-teal-800 border border-teal-200"
-              }`}
-            >
-              {completedCount} / {checklist.length} تصدیق شدہ
+        <div className="flex flex-col gap-2.5 bg-white p-4 rounded-3xl border border-slate-200/90 shadow-2xs">
+          <div className="flex justify-between items-center border-b border-slate-100 pb-2">
+            <span className="text-xs font-bold text-slate-800">
+              سیفٹی چیک لسٹ Safety Checklist
+            </span>
+            <span className="text-xs font-bold font-mono text-teal-800">
+              {completedCount} / {checklist.length} مکمل
             </span>
           </div>
 
-          <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col gap-2">
             {checklist.map((item) => (
               <label
                 key={item.id}
-                className={`p-3.5 rounded-xl border flex items-start gap-3 cursor-pointer transition-all min-h-[48px] ${
-                  item.checked
-                    ? "bg-emerald-50/80 border-emerald-300"
-                    : "bg-slate-50 border-slate-200 hover:border-teal-400"
-                }`}
+                className="flex items-start gap-2.5 p-2.5 rounded-2xl hover:bg-slate-50 cursor-pointer border border-transparent hover:border-slate-200 transition-colors"
               >
                 <input
                   type="checkbox"
                   checked={item.checked}
                   onChange={() => toggleCheck(item.id)}
-                  className="w-5 h-5 mt-1 rounded text-teal-700 focus:ring-teal-600 cursor-pointer"
+                  className="mt-1 w-4 h-4 text-teal-800 rounded focus:ring-teal-700"
                 />
-                <div className="flex-1">
-                  <div
-                    className={`text-xs font-bold leading-relaxed ${
-                      item.checked ? "text-emerald-700 line-through" : "text-slate-900"
+                <div className="flex flex-col text-right">
+                  <span
+                    className={`text-xs font-medium leading-snug ${
+                      item.checked ? "line-through text-slate-400" : "text-slate-800"
                     }`}
                   >
                     {item.textUr}
-                    {item.required && (
-                      <span className="text-[10px] text-rose-600 mr-1 font-semibold">(لازمی)</span>
-                    )}
-                  </div>
-                  <div className="text-[11px] text-slate-500 font-medium mt-0.5 leading-tight">
+                  </span>
+                  <span className="text-[10px] text-slate-400 leading-tight">
                     {item.textEn}
-                  </div>
+                  </span>
                 </div>
               </label>
             ))}
           </div>
-
-          {completedCount === checklist.length && (
-            <div className="p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-center text-xs font-bold leading-relaxed shadow-sm">
-              ✓ تمام سیفٹی اور کوالٹی مراحل مکمل تصدیق ہو چکے ہیں!
-            </div>
-          )}
         </div>
       )}
     </div>
