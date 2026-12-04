@@ -59,7 +59,7 @@ export async function POST(req: Request) {
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
-    const model = process.env.MODEL_PARSE || "gemini-3.8-flash";
+    const model = process.env.MODEL_PARSE || "gemini-3.8-flash-lite";
     if (!apiKey) {
       return Response.json(
         { error: "Server configuration missing GEMINI_API_KEY." },
