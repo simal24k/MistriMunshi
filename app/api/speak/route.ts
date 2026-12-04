@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { getGeminiErrorStatus, withGeminiRetry } from "@/lib/geminiRetry";
 
 export const maxDuration = 60;
 
@@ -44,36 +45,82 @@ export async function POST(req: Request) {
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
-    const model = process.env.MODEL_TTS || "gemini-2.5-flash-preview-tts";
     if (!apiKey) {
       return Response.json({ error: "TTS unavailable" }, { status: 502 });
     }
 
-    const ai = new GoogleGenAI({ apiKey });
+    const candidates = Array.from(
+      new Set(
+        [
+          process.env.MODEL_TTS?.trim(),
+          "gemini-2.5-flash-preview-tts",
+          "gemini-2.5-flash-tts",
+          "gemini-2.5-flash",
+        ].filter((m): m is string => Boolean(m))
+      )
+    );
 
-    const response = await ai.models.generateContent({
-      model,
-      contents: `Read this receipt summary aloud clearly in polite Pakistani Urdu:\n\n${text}`,
-      config: {
-        responseModalities: ["AUDIO"],
-      },
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: { apiVersion: "v1beta" },
     });
 
-    const parts = response.candidates?.[0]?.content?.parts ?? [];
-    const audioPart = parts.find((part) => part.inlineData?.data);
-    let audioBase64 = audioPart?.inlineData?.data;
-    let mimeType = audioPart?.inlineData?.mimeType ?? "audio/wav";
+    const promptText = `Read this receipt summary aloud clearly in polite Pakistani Urdu:\n\n${text}`;
+    let lastError: unknown = null;
 
-    if (!audioBase64) {
-      return Response.json({ error: "TTS unavailable" }, { status: 502 });
+    for (const model of candidates) {
+      try {
+        const response = await withGeminiRetry(() =>
+          ai.models.generateContent({
+            model,
+            contents: promptText,
+            config: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: {
+                    voiceName: "Aoede",
+                  },
+                },
+              },
+            },
+          })
+        );
+
+        const parts = response.candidates?.[0]?.content?.parts ?? [];
+        const audioPart = parts.find((part) => part.inlineData?.data);
+        let audioBase64 = audioPart?.inlineData?.data;
+        let mimeType = audioPart?.inlineData?.mimeType ?? "audio/wav";
+
+        if (!audioBase64) {
+          continue;
+        }
+
+        if (/pcm|l16/i.test(mimeType)) {
+          audioBase64 = wrapPcmAsWavBase64(audioBase64, mimeType);
+          mimeType = "audio/wav";
+        }
+
+        return Response.json({ audioBase64, mimeType });
+      } catch (err) {
+        lastError = err;
+        const status = getGeminiErrorStatus(err, 500);
+        const msg = err instanceof Error ? err.message : "";
+        const isNotFound = status === 404 || /404|not_found|not found/i.test(msg);
+        if (isNotFound) {
+          continue;
+        }
+        throw err;
+      }
     }
 
-    if (/pcm|l16/i.test(mimeType)) {
-      audioBase64 = wrapPcmAsWavBase64(audioBase64, mimeType);
-      mimeType = "audio/wav";
-    }
-
-    return Response.json({ audioBase64, mimeType });
+    return Response.json(
+      {
+        error: "TTS unavailable",
+        detail: lastError instanceof Error ? lastError.message : "No TTS model returned audio",
+      },
+      { status: 502 }
+    );
   } catch (err) {
     console.error("TTS error:", err);
     return Response.json(

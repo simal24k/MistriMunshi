@@ -91,18 +91,32 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
     }
 
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(speakText);
-    utterance.lang = "ur-PK";
-    utterance.rate = 0.95;
-
     const voices = window.speechSynthesis.getVoices();
-    const urduVoice =
-      voices.find((v) => v.lang.toLowerCase().includes("ur")) ||
-      voices.find((v) => v.lang.toLowerCase().includes("pk"));
+    const urduVoice = voices.find((v) => v.lang.toLowerCase().startsWith("ur"));
 
+    let utterance: SpeechSynthesisUtterance;
     if (urduVoice) {
+      utterance = new SpeechSynthesisUtterance(speakText);
+      utterance.lang = "ur-PK";
       utterance.voice = urduVoice;
+    } else {
+      const romanCustomerRaw = /[A-Za-z]/.test(customer)
+        ? customer.replace(/[^\x20-\x7E]/g, " ").replace(/\s+/g, " ").trim()
+        : "Gahak";
+      const romanHonorific = /sahab/i.test(romanCustomerRaw)
+        ? `Mohtaram ${romanCustomerRaw}`
+        : `Mohtaram ${romanCustomerRaw} sahab`;
+      const romanSpeakText =
+        `${romanHonorific}, aap ki kul raqam ${subtotal} rupay hai, ` +
+        `advance ${advance} rupay wasool hue, ` +
+        (job.paid || balance <= 0
+          ? "aur tamam raqam ada ho chuki hai. Shukriya."
+          : `aur baqi raqam ${balance} rupay hai. Shukriya.`);
+
+      utterance = new SpeechSynthesisUtterance(romanSpeakText);
+      utterance.lang = "en-PK";
     }
+    utterance.rate = 0.95;
 
     utterance.onstart = () => setIsPlaying(true);
     utterance.onend = () => setIsPlaying(false);
