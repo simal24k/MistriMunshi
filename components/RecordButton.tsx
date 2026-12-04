@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import type { JobCard, Trade } from "@/lib/types";
+import { useStore } from "@/lib/store";
 import {
   Mic,
   MicOff,
@@ -96,6 +97,7 @@ export function RecordButton({
   isModal = false,
   onClose,
 }: RecordButtonProps) {
+  const { rateCards, jobs } = useStore();
   const [isRecording, setIsRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [agentStep, setAgentStep] = useState<AgentStep>("idle");
@@ -145,8 +147,10 @@ export function RecordButton({
       };
 
       mediaRecorder.onstop = async () => {
+        const rawMime = mediaRecorder.mimeType || mimeType || "audio/webm";
+        const cleanMime = rawMime.split(";")[0].trim() || "audio/webm";
         const audioBlob = new Blob(audioChunksRef.current, {
-          type: mimeType || "audio/webm",
+          type: cleanMime,
         });
         stream.getTracks().forEach((track) => track.stop());
 
@@ -156,7 +160,8 @@ export function RecordButton({
           const base64Data = (reader.result as string)?.split(",")[1];
           if (base64Data) {
             await handleProcessCommand({
-              audio: { b64: base64Data, mime: mimeType || "audio/webm" },
+              audio: base64Data,
+              mime: cleanMime,
             });
           }
         };
@@ -193,7 +198,8 @@ export function RecordButton({
   };
 
   const handleProcessCommand = async (payload: {
-    audio?: { b64: string; mime: string };
+    audio?: string;
+    mime?: string;
     text?: string;
   }) => {
     setAgentStep("routing");
@@ -295,20 +301,82 @@ export function RecordButton({
       return;
     }
 
-    // Intent 5: Create Job / Parse Job Card
+    // Intent 4.5: Question / Ledger query via /api/ask
+    const isQuestion =
+      Boolean(query) &&
+      (query.includes("?") ||
+        query.includes("؟") ||
+        query.includes("kitna") ||
+        query.includes("کتنا") ||
+        query.includes("hisab") ||
+        query.includes("حساب") ||
+        query.includes("summary") ||
+        query.includes("خلاصہ") ||
+        query.includes("total") ||
+        query.includes("کل"));
+
+    if (isQuestion && payload.text && jobs.length > 0) {
+      try {
+        const askRes = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question: payload.text,
+            ledger: jobs,
+          }),
+        });
+        if (askRes.ok) {
+          const askData = await askRes.json();
+          if (askData.answer) {
+            setAgentStep("done");
+            setStatusMessage({
+              ur: askData.answer,
+              en: "Ledger answered",
+            });
+            if (onShowToast) {
+              onShowToast({
+                titleUr: askData.answer,
+                titleEn: "Munshi Ledger Answer",
+                type: "info",
+              });
+            }
+            return;
+          }
+        }
+      } catch (askErr) {
+        console.warn("POST /api/ask failed, continuing to jobparse:", askErr);
+      }
+    }
+
+    // Intent 5: Create Job / Parse Job Card via /api/jobparse
     try {
+      const rateCard = rateCards[trade] || [];
+      const bodyPayload: {
+        audio?: string;
+        mime?: string;
+        text?: string;
+        rateCard: typeof rateCard;
+      } = {
+        rateCard,
+      };
+
+      if (payload.audio) {
+        bodyPayload.audio = payload.audio;
+        bodyPayload.mime = payload.mime ? payload.mime.split(";")[0].trim() : "audio/webm";
+      }
+      if (payload.text) {
+        bodyPayload.text = payload.text;
+      }
+
       const res = await fetch("/api/jobparse", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          audio: payload.audio,
-          text: payload.text,
-          trade,
-        }),
+        body: JSON.stringify(bodyPayload),
       });
 
       if (!res.ok) {
-        throw new Error(`Server returned status ${res.status}`);
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || `Server returned status ${res.status}`);
       }
 
       const parsed: JobCard = await res.json();

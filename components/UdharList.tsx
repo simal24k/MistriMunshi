@@ -59,21 +59,27 @@ export function UdharList({
     setRemindMessage(defaultMsg);
     setIsSendingRemind(true);
 
+    const daysDiff = job.created
+      ? Math.max(1, Math.floor((Date.now() - new Date(job.created).getTime()) / (1000 * 60 * 60 * 24)))
+      : 3;
+
     try {
       const res = await fetch("/api/remind", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          jobId: job.id,
-          customerName: job.customer_name,
-          customerPhone: job.customer_phone,
-          balance,
+          name: customer,
+          amount: balance,
+          days: daysDiff,
+          script: "urdu",
         }),
       });
 
       if (res.ok) {
         const data = await res.json();
-        if (data.message) {
+        if (data.text) {
+          setRemindMessage(data.text);
+        } else if (data.message) {
           setRemindMessage(data.message);
         }
       }

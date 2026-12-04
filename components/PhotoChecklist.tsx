@@ -88,14 +88,63 @@ export function PhotoChecklist() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             image: b64Data,
+            mime: "image/jpeg",
             trade,
           }),
         });
 
         if (res.ok) {
           const data = await res.json();
-          if (Array.isArray(data.checklist)) {
-            setChecklist(data.checklist);
+          const items: ChecklistItem[] = [];
+
+          if (data.safety_note) {
+            items.push({
+              id: "safety-note",
+              textUr: data.safety_note,
+              textEn: "Mandatory Safety Caution",
+              checked: false,
+              required: true,
+            });
+          }
+
+          if (Array.isArray(data.things_to_check)) {
+            data.things_to_check.forEach((item: string, idx: number) => {
+              items.push({
+                id: `check-${idx}`,
+                textUr: item,
+                textEn: "Diagnostic Check",
+                checked: false,
+                required: true,
+              });
+            });
+          }
+
+          if (Array.isArray(data.parts_to_bring)) {
+            data.parts_to_bring.forEach((part: string, idx: number) => {
+              items.push({
+                id: `part-${idx}`,
+                textUr: `سامان: ${part}`,
+                textEn: "Required Tool/Part",
+                checked: false,
+                required: false,
+              });
+            });
+          }
+
+          if (Array.isArray(data.visible_items)) {
+            data.visible_items.forEach((item: string, idx: number) => {
+              items.push({
+                id: `vis-${idx}`,
+                textUr: `مشاہدہ: ${item}`,
+                textEn: "Visible Observation",
+                checked: true,
+                required: false,
+              });
+            });
+          }
+
+          if (items.length > 0) {
+            setChecklist(items);
             setIsAnalyzing(false);
             return;
           }

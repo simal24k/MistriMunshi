@@ -54,13 +54,14 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
       const res = await fetch("/api/speak", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: speakText, trade: job.trade }),
+        body: JSON.stringify({ text: speakText }),
       });
 
       if (res.ok) {
         const data = await res.json();
         if (data.audioBase64) {
-          const audio = new Audio(`data:audio/mp3;base64,${data.audioBase64}`);
+          const mime = data.mimeType || "audio/wav";
+          const audio = new Audio(`data:${mime};base64,${data.audioBase64}`);
           audioRef.current = audio;
           audio.onended = () => setIsPlaying(false);
           audio.onerror = () => fallbackBrowserSpeech();
