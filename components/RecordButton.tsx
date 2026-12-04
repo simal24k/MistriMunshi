@@ -20,7 +20,6 @@ import {
   Send,
   Wallet,
   Receipt,
-  Tag,
   Camera,
   CheckCircle2,
   X,
@@ -513,21 +512,15 @@ export function RecordButton({
     },
     {
       labelUr: "ادھار کلیئر",
-      labelEn: "Clear Udhaar",
+      labelEn: "Clear Udhar",
       icon: Wallet,
       cmd: "Tariq Sahab ne paise de diye, udhaar clear kar do",
     },
     {
       labelUr: "واٹس ایپ یاد دہانی",
-      labelEn: "Send Reminder",
+      labelEn: "Reminder",
       icon: Send,
       cmd: "Tariq Sahab ko udhar ka WhatsApp reminder bhej do",
-    },
-    {
-      labelUr: "ریٹ لسٹ",
-      labelEn: "Rate List",
-      icon: Tag,
-      cmd: "Hamare electrician ke rate card dikhao",
     },
     {
       labelUr: "سیفٹی معائنہ",
@@ -602,11 +595,11 @@ export function RecordButton({
       </div>
 
       {/* Live Voice Status or Prompt */}
-      <div className="text-center px-2">
-        <h2 className="font-urdu text-base font-bold text-slate-800 leading-loose">
+      <div className="flex flex-col items-center gap-0.5 text-center px-2">
+        <h2 className="font-urdu text-base font-bold text-slate-900">
           {statusMessage ? statusMessage.ur : "منشی سے بولیں یا حکم دیں"}
         </h2>
-        <p className="text-xs text-slate-500 leading-tight mt-0.5">
+        <p className="text-[11px] font-medium text-slate-500 leading-tight">
           {statusMessage ? statusMessage.en : "Speak to Munshi in Urdu or Roman Urdu"}
         </p>
       </div>
@@ -693,12 +686,17 @@ export function RecordButton({
         </button>
       </div>
 
-      {/* One-Tap Test Chips */}
-      <div className="w-full flex flex-col gap-1.5 mt-1">
-        <span className="text-[11px] text-slate-600 font-bold text-center">
-          فوری جانچ کیلئے کلک کریں One Tap Test Chips
-        </span>
-        <div className="flex flex-wrap items-center justify-center gap-1.5">
+      {/* One-Tap Test Chips: sleek horizontal pill strip */}
+      <div className="w-full flex flex-col gap-2 mt-1">
+        <div className="flex items-center justify-between px-1">
+          <span className="text-[11px] text-slate-700 font-bold">
+            فوری ٹیسٹ کمانڈز
+          </span>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+            One-Tap Chips
+          </span>
+        </div>
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
           {quickChips.map((chip, idx) => {
             const Icon = chip.icon;
             return (
@@ -710,11 +708,19 @@ export function RecordButton({
                   handleProcessCommand({ text: chip.cmd });
                 }}
                 disabled={isBusy}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200/90 text-xs text-slate-700 hover:text-teal-900 transition-all font-medium active:scale-95"
+                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-slate-200/90 bg-slate-50/90 px-3.5 py-2 text-right text-slate-800 transition-all hover:border-teal-300 hover:bg-teal-50/80 hover:text-teal-950 active:scale-95 disabled:opacity-50"
               >
-                <Icon className="w-3.5 h-3.5 text-teal-700 shrink-0" />
-                <span className="font-bold leading-none">{chip.labelUr}</span>
-                <span className="text-[10px] text-slate-500 leading-none">{chip.labelEn}</span>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-teal-700 shadow-2xs ring-1 ring-slate-200/70">
+                  <Icon className="h-3.5 w-3.5" />
+                </span>
+                <span className="flex flex-col items-start text-right">
+                  <span className="text-[11px] font-bold leading-tight whitespace-nowrap">
+                    {chip.labelUr}
+                  </span>
+                  <span className="text-[9px] font-medium text-slate-500 leading-none whitespace-nowrap">
+                    {chip.labelEn}
+                  </span>
+                </span>
               </button>
             );
           })}

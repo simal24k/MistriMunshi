@@ -1,19 +1,22 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { motion } from "motion/react";
 import { toast } from "sonner";
-import type { JobCard, Trade } from "@/lib/types";
+import type { JobCard, ThekedarProfile, Trade } from "@/lib/types";
 import { totals } from "@/lib/totals";
 import { useStore } from "@/lib/store";
+import { LoginGate } from "@/components/LoginGate";
+import { ProfileView } from "@/components/ProfileView";
+import { AskMunshiSheet } from "@/components/AskMunshiSheet";
 import { RecordButton } from "@/components/RecordButton";
 import { JobCardEditor } from "@/components/JobCardEditor";
 import { InvoiceCard } from "@/components/InvoiceCard";
-import { ShareBar } from "@/components/ShareBar";
+import { ShareBar, shareJobToWhatsApp } from "@/components/ShareBar";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { UdharList } from "@/components/UdharList";
 import { RateCardEditor } from "@/components/RateCardEditor";
 import { PhotoChecklist } from "@/components/PhotoChecklist";
-import { LedgerSummaryChart } from "@/components/LedgerSummaryChart";
 import {
   Zap,
   Wrench,
@@ -24,12 +27,16 @@ import {
   Wallet,
   Tag,
   Camera,
-  ArrowUpRight,
+  ArrowRight,
   Plus,
-  CreditCard,
+  User,
+  Home as HomeIcon,
+  Sparkles,
+  FileEdit,
 } from "lucide-react";
 
-type NavTab = "new-job" | "invoices" | "udhar" | "rates" | "photo";
+type MainTab = "home" | "receipts" | "udhar" | "tools" | "profile";
+type ToolsSubTab = "rates" | "photo";
 
 interface ToastState {
   titleUr: string;
@@ -37,37 +44,122 @@ interface ToastState {
   type: "success" | "info" | "warning";
 }
 
-export default function Home() {
-  const { jobs, saveJob, togglePaid, isLoaded } = useStore();
-  const [activeTab, setActiveTab] = useState<NavTab>("new-job");
-  const [activeTrade, setActiveTrade] = useState<Trade>("electrician");
+const TRADE_OPTIONS = [
+  { id: "electrician", icon: Zap, ur: "الیکٹریشن", en: "Electric" },
+  { id: "plumber", icon: Wrench, ur: "پلمبر", en: "Plumber" },
+  { id: "ac", icon: Snowflake, ur: "اے سی", en: "AC Tech" },
+  { id: "other", icon: Hammer, ur: "دیگر", en: "General" },
+] as const;
 
-  // State for new job workflow
+export default function Home() {
+  const {
+    isLoaded,
+    thekedars,
+    activeThekedar,
+    jobs,
+    loginThekedar,
+    registerThekedar,
+    updateThekedarProfile,
+    logoutThekedar,
+    saveJob,
+    togglePaid,
+  } = useStore();
+
+  if (!isLoaded) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center p-8 gap-3 min-h-screen bg-[#0B1F17] text-white">
+        <div className="w-10 h-10 border-4 border-emerald-400 border-t-transparent rounded-full animate-spin" />
+        <span className="font-urdu font-bold text-sm">منشی لوڈ ہو رہا ہے...</span>
+        <span className="text-xs text-emerald-200/80">Loading Mistri Munshi</span>
+      </div>
+    );
+  }
+
+  if (!activeThekedar) {
+    return (
+      <LoginGate
+        thekedars={thekedars}
+        onLogin={loginThekedar}
+        onRegister={registerThekedar}
+      />
+    );
+  }
+
+  return (
+    <ThekedarWorkspace
+      key={activeThekedar.id}
+      activeThekedar={activeThekedar}
+      jobs={jobs}
+      saveJob={saveJob}
+      togglePaid={togglePaid}
+      updateThekedarProfile={updateThekedarProfile}
+      logoutThekedar={logoutThekedar}
+    />
+  );
+}
+
+interface ThekedarWorkspaceProps {
+  activeThekedar: ThekedarProfile;
+  jobs: JobCard[];
+  saveJob: (job: JobCard) => JobCard;
+  togglePaid: (id: string) => JobCard | null;
+  updateThekedarProfile: (
+    updates: Partial<Omit<ThekedarProfile, "id">>
+  ) => ThekedarProfile | null;
+  logoutThekedar: () => void;
+}
+
+function ThekedarWorkspace({
+  activeThekedar,
+  jobs,
+  saveJob,
+  togglePaid,
+  updateThekedarProfile,
+  logoutThekedar,
+}: ThekedarWorkspaceProps) {
+  const [activeTab, setActiveTab] = useState<MainTab>("home");
+  const [toolsSubTab, setToolsSubTab] = useState<ToolsSubTab>("rates");
+  const [activeTrade, setActiveTrade] = useState<Trade>(
+    activeThekedar.primaryTrade
+  );
+
+  // State for new/edited job workflow in Receipts
   const [editingJob, setEditingJob] = useState<JobCard | null>(null);
   const [jobParseSeq, setJobParseSeq] = useState(0);
 
-  // State for selected job in invoices view
+  // State for selected job in Receipts view
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
 
   // State for target job to remind in Udhar view
   const [targetRemindJobId, setTargetRemindJobId] = useState<string | null>(null);
 
-  // Assistant modal state (triggered by center raised mic)
+  // Voice Drawer & Ask Munshi Sheet states
   const [isAssistantModalOpen, setIsAssistantModalOpen] = useState(false);
   const [assistantSessionKey, setAssistantSessionKey] = useState(0);
+  const [isAskOpen, setIsAskOpen] = useState(false);
 
-  // Ref for Invoice card snapshot
   const invoiceCardRef = useRef<HTMLDivElement>(null);
 
-  // Default to first job if none selected
   const selectedJob = jobs.find((j) => j.id === selectedJobId) || jobs[0] || null;
 
-  // Calculate live totals strictly via totals()
-  const unpaidJobs = jobs.filter((j) => {
-    const { balance } = totals(j);
-    return !j.paid && balance > 0;
-  });
-  const totalUdhar = unpaidJobs.reduce((acc, j) => acc + totals(j).balance, 0);
+  // Compute live totals strictly via totals()
+  let totalCollected = 0;
+  let totalUdhaar = 0;
+  let unpaidCount = 0;
+
+  for (const job of jobs) {
+    const { subtotal, balance } = totals(job);
+    if (job.paid || balance <= 0) {
+      totalCollected += subtotal;
+    } else {
+      const collected = Math.max(0, Math.min(subtotal, job.advance_paid ?? 0));
+      totalCollected += collected;
+      totalUdhaar += Math.max(0, balance);
+      unpaidCount += 1;
+    }
+  }
+
+  const unpaidJobs = jobs.filter((j) => !j.paid && totals(j).balance > 0);
 
   const showToast = (toastData: ToastState) => {
     const message = `${toastData.titleUr} • ${toastData.titleEn}`;
@@ -80,7 +172,7 @@ export default function Home() {
     }
   };
 
-  const openAssistantModal = () => {
+  const openVoiceDrawer = () => {
     setAssistantSessionKey((prev) => prev + 1);
     setIsAssistantModalOpen(true);
   };
@@ -88,7 +180,7 @@ export default function Home() {
   const handleParsed = (job: JobCard) => {
     setEditingJob(job);
     setJobParseSeq((prev) => prev + 1);
-    setActiveTab("new-job");
+    setActiveTab("receipts");
     toast.success("آواز سے بل تیار ہو گیا • Voice note parsed into job card");
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -106,14 +198,30 @@ export default function Home() {
       titleEn: "Invoice saved to ledger",
       type: "success",
     });
-    setActiveTab("invoices");
+    setActiveTab("receipts");
   };
 
   const handleSelectJobFromUdhar = (job: JobCard) => {
     if (job.id) {
       setSelectedJobId(job.id);
     }
-    setActiveTab("invoices");
+    setEditingJob(null);
+    setActiveTab("receipts");
+  };
+
+  const handleRecordNavigation = (
+    tab: "new-job" | "invoices" | "udhar" | "rates" | "photo"
+  ) => {
+    if (tab === "new-job") setActiveTab("home");
+    else if (tab === "invoices") setActiveTab("receipts");
+    else if (tab === "udhar") setActiveTab("udhar");
+    else if (tab === "rates") {
+      setToolsSubTab("rates");
+      setActiveTab("tools");
+    } else if (tab === "photo") {
+      setToolsSubTab("photo");
+      setActiveTab("tools");
+    }
   };
 
   // Assistant Intent Action: Clear Udhar
@@ -164,407 +272,567 @@ export default function Home() {
     return { success: false };
   };
 
-  if (!isLoaded) {
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center p-8 gap-3 min-h-screen text-slate-800">
-        <div className="w-10 h-10 border-4 border-teal-700 border-t-transparent rounded-full animate-spin" />
-        <span className="font-bold text-sm">منشی لوڈ ہو رہا ہے...</span>
-        <span className="text-xs text-slate-500">Loading Mistri Munshi</span>
-      </div>
-    );
-  }
+  const thekedarInitials = activeThekedar.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("") || "MM";
 
-  // Helper for customer avatar initials
-  const getInitials = (name?: string) => {
-    if (!name) return "MM";
-    const clean = name.replace(/[^a-zA-Z\s]/g, "").trim();
-    const parts = clean.split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    if (parts.length === 1 && parts[0].length >= 2) {
-      return parts[0].slice(0, 2).toUpperCase();
-    }
-    return name.slice(0, 2).toUpperCase();
-  };
+  const navTabs: Array<{
+    id: MainTab;
+    ur: string;
+    en: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { id: "home", ur: "ہوم", en: "Home", icon: HomeIcon },
+    { id: "receipts", ur: "رسیدیں", en: "Receipts", icon: Receipt },
+    { id: "udhar", ur: "ادھار", en: "Udhaar", icon: Wallet },
+    { id: "tools", ur: "ریٹس", en: "Rates", icon: Tag },
+    { id: "profile", ur: "پروفائل", en: "Profile", icon: User },
+  ];
 
   return (
-    <div className="flex-1 flex flex-col min-h-screen relative">
-      {/* Sleek Minimal Header */}
-      <header className="sticky top-0 z-30 bg-[#EEF5F0]/80 backdrop-blur-md px-4 py-2.5 flex items-center justify-between no-print border-b border-emerald-100/60">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full bg-teal-800 text-white flex items-center justify-center font-bold text-sm shadow-xs">
-            م
-          </div>
-          <div className="flex flex-col text-right">
-            <h1 className="font-urdu text-2xl font-bold leading-loose py-0.5 text-teal-950">
-              مستری منشی
-            </h1>
-            <span className="text-[9px] text-teal-700 font-semibold tracking-wider leading-none">
-              MISTRI MUNSHI KARACHI
-            </span>
-          </div>
-        </div>
+    <div
+      className={`flex-1 flex flex-col min-h-screen relative ${
+        activeTab === "home" ? "bg-[#F4F7F5]" : "bg-[#F7FAF8]"
+      }`}
+    >
+      {/* MAIN CONTENT AREA */}
+      <main className="flex-1 w-full max-w-md mx-auto pb-28 flex flex-col">
+        {/* VIEW 1: HOME (Deep Forest-Obsidian Hero + Frosted Glass Summary) */}
+        {activeTab === "home" && (
+          <div className="flex flex-col">
+            {/* Deep Forest-Obsidian Top Hero (#0B1F17) */}
+            <section
+              className="bg-[#0B1F17] text-white px-4 pt-5 pb-7 rounded-b-[32px] relative overflow-hidden shadow-lg"
+              dir="ltr"
+            >
+              {/* Iridescent emerald/teal ambient mesh glow */}
+              <div
+                className="pointer-events-none absolute inset-0 opacity-75"
+                style={{
+                  background:
+                    "radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.28) 0%, transparent 45%), radial-gradient(circle at 88% 22%, rgba(20, 184, 166, 0.24) 0%, transparent 45%), radial-gradient(circle at 50% 95%, rgba(163, 230, 53, 0.14) 0%, transparent 50%)",
+                }}
+              />
 
-        {/* Active Trade Pill */}
-        <div className="flex items-center gap-1.5 bg-white/90 border border-slate-200/80 px-2.5 py-1 rounded-full text-xs font-medium shadow-2xs">
-          {activeTrade === "electrician" && <Zap className="w-3.5 h-3.5 text-amber-600" />}
-          {activeTrade === "plumber" && <Wrench className="w-3.5 h-3.5 text-teal-700" />}
-          {activeTrade === "ac" && <Snowflake className="w-3.5 h-3.5 text-sky-600" />}
-          {activeTrade === "other" && <Hammer className="w-3.5 h-3.5 text-slate-600" />}
-          <span className="font-bold text-slate-800">
-            {activeTrade === "electrician"
-              ? "الیکٹریشن"
-              : activeTrade === "plumber"
-              ? "پلمبر"
-              : activeTrade === "ac"
-              ? "اے سی"
-              : "کاریگر"}
-          </span>
-        </div>
-      </header>
-
-      {/* Main Content Area with generous pb-32 clearance for floating bottom nav */}
-      <main className="flex-1 w-full max-w-md mx-auto px-4 pt-3 pb-32 flex flex-col gap-4">
-        {/* VIEW 1: HOME & NEW JOB */}
-        {activeTab === "new-job" && (
-          <div className="flex flex-col gap-4">
-            {!editingJob ? (
-              <>
-                {/* GREETING & STATUS ROW (Matching Reference Image 1) */}
-                <div className="flex items-center justify-between px-1 text-slate-800">
-                  <div className="flex flex-col text-right">
-                    <span className="text-[11px] text-slate-400 font-medium leading-tight">
-                      خوش آمدید Welcome back
-                    </span>
-                    <span className="text-sm font-bold text-slate-800 leading-tight">
-                      استاد جی Ustad Ji
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5 bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-emerald-200/60 shadow-2xs">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>آن لائن Active</span>
-                  </div>
+              {/* Top Greeting Row */}
+              <div className="relative z-10 flex items-center justify-between gap-3 mb-5">
+                <div className="flex flex-col min-w-0">
+                  <span className="text-[11px] font-medium text-emerald-200/80">
+                    Assalam-o-Alaikum,
+                  </span>
+                  <h1 className="text-lg font-extrabold tracking-tight text-white truncate">
+                    {activeThekedar.name}
+                  </h1>
                 </div>
 
-                {/* FLOATING HERO LEDGER CARD (Obsidian/Emerald Depth matching Reference Images 1, 2 & 3) */}
-                <div className="hero-emerald-card text-white rounded-3xl p-5 relative overflow-hidden flex flex-col justify-between min-h-[185px]">
-                  {/* Subtle background glow circles */}
-                  <div className="absolute -top-12 -left-12 w-44 h-44 rounded-full bg-teal-400/10 blur-2xl pointer-events-none" />
-                  <div className="absolute -bottom-12 -right-12 w-44 h-44 rounded-full bg-emerald-500/15 blur-2xl pointer-events-none" />
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("profile")}
+                  aria-label="Open profile"
+                  className="w-11 h-11 rounded-full bg-white/12 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white font-extrabold text-xs flex items-center justify-center shrink-0 transition-colors"
+                >
+                  {thekedarInitials}
+                </button>
+              </div>
 
-                  {/* Card Header Row */}
-                  <div className="relative z-10 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center backdrop-blur-xs">
-                        <CreditCard className="w-3.5 h-3.5 text-emerald-200" />
+              {/* Frosted-Glass Summary Card with Iridescent Mesh Glow */}
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.28 }}
+                className="relative z-10 rounded-[26px] border border-white/20 bg-white/10 backdrop-blur-xl p-4 shadow-[0_20px_50px_-15px_rgba(16,185,129,0.35)] overflow-hidden"
+              >
+                <div
+                  className="pointer-events-none absolute -top-12 -right-12 w-40 h-40 rounded-full opacity-50 blur-2xl"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, #34D399 0%, #38BDF8 100%)",
+                  }}
+                />
+
+                <div className="relative z-10 flex items-center justify-between gap-2 mb-3">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 border border-white/15 px-2.5 py-1 text-[10px] font-bold text-emerald-100">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    {activeThekedar.location}
+                  </span>
+
+                  <span className="rounded-full bg-amber-400/20 border border-amber-300/30 px-2.5 py-1 text-[10px] font-bold text-amber-200 tabular-nums">
+                    {unpaidCount} Unpaid Bills
+                  </span>
+                </div>
+
+                {/* Full-Width Total Billing Card + 2-Column Collected/Udhaar Grid */}
+                <div className="relative z-10 flex flex-col gap-3">
+                  <div className="rounded-2xl bg-white/[0.06] border border-white/10 p-3.5 flex items-center justify-between gap-3">
+                    <div className="flex flex-col">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-semibold text-emerald-100/90">
+                          Total Billing
+                        </span>
+                        <span className="font-urdu text-[11px] text-emerald-200/85" dir="rtl">
+                          کل حساب
+                        </span>
                       </div>
-                      <span className="text-xs font-medium text-emerald-100">
-                        کھاتہ منشی Ledger
+                      <span className="text-2xl font-black tracking-tight text-white tabular-nums mt-0.5">
+                        Rs. {(totalCollected + totalUdhaar).toLocaleString()}
                       </span>
                     </div>
-                    <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-emerald-100 border border-white/10">
-                      Karachi PK
-                    </span>
+
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/12 border border-emerald-300/20 px-2.5 py-1 text-[10px] font-bold text-lime-200 tabular-nums shrink-0">
+                      <Receipt className="w-3.5 h-3.5 text-lime-300" />
+                      <span>{jobs.length} Total Bills</span>
+                    </div>
                   </div>
 
-                  {/* Balance Display */}
-                  <div className="relative z-10 my-2 flex flex-col text-right">
-                    <span className="font-urdu text-xs text-emerald-200 font-medium leading-loose">
-                      بقایا رقم • Total Udhaar Balance
-                    </span>
-                    <div
-                      className="text-3xl font-black tracking-tight tabular-nums mt-0.5 text-white flex items-baseline gap-1.5 justify-end font-mono"
-                      dir="ltr"
-                    >
-                      <span className="text-sm font-bold text-emerald-300">Rs.</span>
-                      <span>{totalUdhar.toLocaleString()}</span>
-                    </div>
-                    <span className="text-[10px] font-mono text-emerald-200/70 tracking-widest mt-1">
-                      •••• 7860  کراچی ایڈیشن
-                    </span>
-                  </div>
-
-                  {/* Card Footer Row */}
-                  <div className="relative z-10 flex items-center justify-between pt-2 border-t border-white/15 text-xs text-emerald-100">
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-amber-400" />
-                      <span>{unpaidJobs.length} بل غیر ادا شدہ</span>
+                  {/* Bold Tabular Figures: Total Collected & Pending Udhaar */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="rounded-2xl bg-black/25 border border-white/10 p-3 flex flex-col">
+                      <span className="text-[10px] font-semibold text-emerald-200/80">
+                        Total Collected
+                      </span>
+                      <span className="text-xl font-black tracking-tight text-emerald-300 tabular-nums mt-0.5">
+                        Rs. {totalCollected.toLocaleString()}
+                      </span>
+                      <span className="font-urdu text-[11px] text-emerald-100/80 text-right mt-0.5" dir="rtl">
+                        وصول شدہ
+                      </span>
                     </div>
 
-                    {/* Pagination dots (matching Reference Image 1) */}
-                    <div className="flex items-center gap-1 opacity-60">
-                      <span className="w-1.5 h-1.5 rounded-full bg-white" />
-                      <span className="w-1.5 h-1.5 rounded-full bg-white/40" />
-                      <span className="w-1.5 h-1.5 rounded-full bg-white/40" />
+                    <div className="rounded-2xl bg-black/25 border border-white/10 p-3 flex flex-col">
+                      <span className="text-[10px] font-semibold text-rose-200/85">
+                        Pending Udhaar
+                      </span>
+                      <span className="text-xl font-black tracking-tight text-white tabular-nums mt-0.5">
+                        Rs. {totalUdhaar.toLocaleString()}
+                      </span>
+                      <span className="font-urdu text-[11px] text-rose-200/90 text-right mt-0.5" dir="rtl">
+                        باقی ادھار
+                      </span>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("udhar")}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-white hover:text-emerald-200 transition-colors"
-                    >
-                      <span>کھاتہ دیکھیں View Khata</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </button>
                   </div>
                 </div>
+              </motion.div>
 
-                {/* 4-CIRCLE QUICK ACTION ROW */}
-                <div className="grid grid-cols-4 gap-2.5">
-                  {[
-                    {
-                      id: "new-bill",
-                      ur: "نیا بل",
-                      en: "New Bill",
-                      icon: Receipt,
-                      action: openAssistantModal,
-                    },
-                    {
-                      id: "udhar",
-                      ur: "ادھار",
-                      en: "Udhar",
-                      icon: Wallet,
-                      action: () => setActiveTab("udhar"),
-                    },
-                    {
-                      id: "rates",
-                      ur: "ریٹ لسٹ",
-                      en: "Rates",
-                      icon: Tag,
-                      action: () => setActiveTab("rates"),
-                    },
-                    {
-                      id: "photo",
-                      ur: "سیفٹی چیک",
-                      en: "Safety",
-                      icon: Camera,
-                      action: () => setActiveTab("photo"),
-                    },
-                  ].map((act) => {
-                    const Icon = act.icon;
+              {/* Floating Voice Record Trigger + Morphing Ask Munshi AI Pill Bar */}
+              <div className="relative z-10 mt-4 flex flex-col gap-2.5">
+                <div className="flex items-center gap-2.5">
+                  {/* Voice Record Trigger */}
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.96 }}
+                    onClick={openVoiceDrawer}
+                    className="flex-1 rounded-full bg-gradient-to-r from-emerald-400 via-teal-400 to-lime-300 text-[#0B1F17] font-extrabold text-xs px-4 py-3 flex items-center justify-center gap-2 shadow-[0_10px_28px_-6px_rgba(52,211,153,0.65)]"
+                  >
+                    <Mic className="w-4 h-4 shrink-0" />
+                    <span>Voice Bill • آواز سے بل</span>
+                  </motion.button>
+
+                  {/* Quick Udhaar Jump */}
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => setActiveTab("udhar")}
+                    className="rounded-full bg-white/12 hover:bg-white/18 backdrop-blur-md border border-white/20 text-white font-bold text-xs px-4 py-3 shrink-0 transition-colors"
+                  >
+                    Udhaar →
+                  </motion.button>
+                </div>
+
+                {/* Morphing "Ask Munshi AI →" Emerald-Glass Pill Bar */}
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => setIsAskOpen(true)}
+                  className="w-full rounded-full bg-emerald-400/15 hover:bg-emerald-400/22 backdrop-blur-xl border border-emerald-300/35 px-4 py-3 flex items-center justify-between text-white shadow-inner transition-colors"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-8 h-8 rounded-full bg-emerald-400/25 border border-emerald-300/40 flex items-center justify-center text-emerald-200">
+                      <Sparkles className="w-4 h-4" />
+                    </span>
+                    <div className="flex flex-col text-left leading-tight">
+                      <span className="text-xs font-extrabold text-white">
+                        Ask Munshi AI →
+                      </span>
+                      <span className="text-[10px] text-emerald-200/80">
+                        Khata summary, udhaar & search
+                      </span>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-white/12 px-2.5 py-1 text-[10px] font-bold text-emerald-100">
+                    AI Chat
+                  </span>
+                </motion.button>
+              </div>
+            </section>
+
+            {/* Uncluttered Home Lower Workspace */}
+            <div className="px-4 pt-4 flex flex-col gap-4" dir="ltr">
+              {/* Active Trade Switcher Pill */}
+              <div className="rounded-2xl bg-white border border-slate-200/80 p-1.5 shadow-2xs">
+                <div className="grid grid-cols-4 gap-1">
+                  {TRADE_OPTIONS.map((t) => {
+                    const Icon = t.icon;
+                    const isSelected = activeTrade === t.id;
                     return (
                       <button
-                        key={act.id}
+                        key={t.id}
                         type="button"
-                        onClick={act.action}
-                        className="fintech-card rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1.5 hover:border-teal-300 transition-all active:scale-95 group"
+                        onClick={() => setActiveTrade(t.id)}
+                        className={`rounded-xl py-2 px-1 flex flex-col items-center justify-center gap-0.5 transition-all ${
+                          isSelected
+                            ? "bg-[#0B1F17] text-white shadow-xs"
+                            : "text-slate-600 hover:bg-slate-50"
+                        }`}
                       >
-                        <div className="w-11 h-11 rounded-full bg-teal-50 group-hover:bg-teal-100/80 flex items-center justify-center text-teal-800 transition-colors">
-                          <Icon className="w-5 h-5 text-teal-700" />
-                        </div>
-                        <span className="text-xs font-bold text-slate-800 leading-tight">
-                          {act.ur}
-                        </span>
-                        <span className="text-[10px] text-slate-400 leading-none">
-                          {act.en}
+                        <Icon
+                          className={`w-3.5 h-3.5 ${
+                            isSelected ? "text-emerald-300" : "text-slate-400"
+                          }`}
+                        />
+                        <span className="text-[10px] font-bold leading-tight">
+                          {t.en}
                         </span>
                       </button>
                     );
                   })}
                 </div>
+              </div>
 
-                {/* PAID VS UDHAR RECHARTS SUMMARY CARD */}
-                <LedgerSummaryChart jobs={jobs} />
+              {/* Clean Recent Jobs Preview (Max 3 items) */}
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-xs font-extrabold text-slate-800">
+                    Recent Bills • حالیہ بل
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("receipts")}
+                    className="text-[11px] font-bold text-teal-700 hover:underline min-h-[36px]"
+                  >
+                    See all ({jobs.length})
+                  </button>
+                </div>
 
-                {/* CUSTOMER AVATAR QUICK-CHIPS ROW */}
-                {unpaidJobs.length > 0 && (
+                {jobs.length === 0 ? (
+                  <div className="rounded-3xl bg-white border border-dashed border-slate-300 p-6 text-center flex flex-col items-center gap-2">
+                    <span className="text-xs font-bold text-slate-700">
+                      No bills yet for {activeThekedar.name}
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      Tap &ldquo;Voice Bill&rdquo; above to create your first job card.
+                    </span>
+                  </div>
+                ) : (
                   <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between text-xs font-bold text-slate-700 px-1">
-                      <span>گاہک کھاتہ دار Recent Customers</span>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab("udhar")}
-                        className="text-teal-700 text-[11px] font-normal hover:underline"
-                      >
-                        سب دیکھیں
-                      </button>
-                    </div>
-
-                    <div className="flex items-center gap-2 overflow-x-auto pb-1.5 scrollbar-none">
-                      {/* Dashed Add Customer Button matching Reference Image 2 */}
-                      <button
-                        type="button"
-                        onClick={openAssistantModal}
-                        className="border-2 border-dashed border-teal-600/40 hover:border-teal-600 bg-teal-50/40 hover:bg-teal-50 rounded-2xl p-2.5 min-w-[85px] flex flex-col items-center justify-center gap-1 shrink-0 transition-all active:scale-95 text-center group"
-                      >
-                        <div className="w-10 h-10 rounded-full border border-teal-600/40 group-hover:bg-teal-700 group-hover:text-white text-teal-700 flex items-center justify-center font-bold text-sm transition-colors">
-                          <Plus className="w-4 h-4" />
-                        </div>
-                        <span className="text-[11px] font-bold text-teal-800 leading-tight">نیا گاہک</span>
-                        <span className="text-[9px] text-teal-600 font-medium leading-none">+ Add</span>
-                      </button>
-
-                      {unpaidJobs.slice(0, 5).map((job) => {
-                        const { balance } = totals(job);
-                        const initials = getInitials(job.customer_name);
-                        return (
-                          <button
-                            key={job.id}
-                            type="button"
-                            onClick={() => handleSelectJobFromUdhar(job)}
-                            className="fintech-card rounded-2xl p-2.5 min-w-[130px] flex flex-col items-center gap-1.5 shrink-0 hover:border-teal-300 transition-all active:scale-95 text-center"
-                          >
-                            <div className="w-10 h-10 rounded-full bg-emerald-100/80 text-teal-900 flex items-center justify-center font-bold text-xs tracking-wider border border-emerald-200">
-                              {initials}
+                    {jobs.slice(0, 3).map((job, idx) => {
+                      const { subtotal, balance } = totals(job);
+                      const isSettled = Boolean(job.paid) || balance <= 0;
+                      return (
+                        <motion.button
+                          key={job.id || idx}
+                          type="button"
+                          whileTap={{ scale: 0.985 }}
+                          onClick={() => handleSelectJobFromUdhar(job)}
+                          className="rounded-2xl bg-white border border-slate-200/80 px-3.5 py-3 flex items-center justify-between gap-3 shadow-2xs hover:border-teal-300 transition-colors text-left"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span
+                              className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                                isSettled ? "bg-emerald-500" : "bg-rose-500"
+                              }`}
+                            />
+                            <div className="flex flex-col min-w-0">
+                              <span className="text-xs font-bold text-slate-900 truncate">
+                                {job.customer_name || "Gahak"}
+                              </span>
+                              <span className="text-[10px] text-slate-400 truncate">
+                                {job.area || "Karachi"} • {job.trade}
+                              </span>
                             </div>
-                            <span className="text-xs font-bold text-slate-800 truncate max-w-[110px]">
-                              {job.customer_name?.split(/[\s/]+/)[0] || "Customer"}
-                            </span>
-                            <span className="text-[11px] font-mono font-bold text-rose-600 tabular-nums" dir="ltr">
-                              Rs. {balance.toLocaleString()}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <div className="text-right">
+                              <span
+                                className={`text-xs font-extrabold tabular-nums block ${
+                                  isSettled ? "text-emerald-700" : "text-rose-600"
+                                }`}
+                              >
+                                Rs. {(isSettled ? subtotal : balance).toLocaleString()}
+                              </span>
+                              <span className="text-[9px] font-semibold text-slate-400">
+                                {isSettled ? "Paid" : "Udhaar"}
+                              </span>
+                            </div>
+                            <ArrowRight className="w-3.5 h-3.5 text-slate-300" />
+                          </div>
+                        </motion.button>
+                      );
+                    })}
                   </div>
                 )}
+              </div>
+            </div>
+          </div>
+        )}
 
-                {/* Trade Selector Tabs */}
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-bold text-slate-700 leading-snug px-1">
-                    کام کا شعبہ Select Trade
-                  </span>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {(
-                      [
-                        { id: "electrician", icon: Zap, ur: "الیکٹریشن", en: "Electrician" },
-                        { id: "plumber", icon: Wrench, ur: "پلمبر", en: "Plumber" },
-                        { id: "ac", icon: Snowflake, ur: "اے سی", en: "AC Tech" },
-                        { id: "other", icon: Hammer, ur: "دیگر", en: "Other" },
-                      ] as const
-                    ).map((t) => {
-                      const Icon = t.icon;
+        {/* VIEW 2: RECEIPTS (Clean Job List + Perforated Ticket InvoiceCard + JobCardEditor) */}
+        {activeTab === "receipts" && (
+          <div className="px-4 pt-4 flex flex-col gap-4" dir="ltr">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col">
+                <h2 className="text-lg font-extrabold tracking-tight text-slate-900">
+                  Receipts • رسیدیں
+                </h2>
+                <span className="text-[11px] font-medium text-slate-500">
+                  {jobs.length} saved bills in {activeThekedar.name}&apos;s ledger
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditingJob({
+                      trade: activeTrade,
+                      items: [
+                        {
+                          desc: "",
+                          qty: 1,
+                          unit_price: null,
+                          kind: "labor",
+                          rate_card_id: null,
+                        },
+                      ],
+                      advance_paid: 0,
+                      confidence: "high",
+                      unclear: [],
+                    })
+                  }
+                  className="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  <FileEdit className="w-3.5 h-3.5 text-teal-700" />
+                  <span>Manual</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={openVoiceDrawer}
+                  className="inline-flex items-center gap-1 rounded-full bg-[#0B1F17] text-white px-3.5 py-1.5 text-[11px] font-bold hover:bg-emerald-900"
+                >
+                  <Plus className="w-3.5 h-3.5 text-emerald-300" />
+                  <span>Voice Bill</span>
+                </button>
+              </div>
+            </div>
+
+            {editingJob ? (
+              <div dir="rtl">
+                <JobCardEditor
+                  key={`job-editor-${jobParseSeq}`}
+                  job={editingJob}
+                  onSave={handleSaveJob}
+                  onCancel={() => setEditingJob(null)}
+                />
+              </div>
+            ) : (
+              <>
+                {/* Clean Job Selector Strip */}
+                {jobs.length > 0 && (
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+                    {jobs.map((j) => {
+                      const isActive = selectedJob?.id === j.id;
+                      const { balance } = totals(j);
+                      const isSettled = Boolean(j.paid) || balance <= 0;
                       return (
                         <button
-                          key={t.id}
+                          key={j.id}
                           type="button"
-                          onClick={() => setActiveTrade(t.id)}
-                          className={`py-2.5 px-2 rounded-2xl font-bold flex flex-col items-center justify-center gap-1 transition-all ${
-                            activeTrade === t.id
-                              ? "bg-teal-800 text-white shadow-sm ring-1 ring-teal-900"
-                              : "bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50"
+                          onClick={() => setSelectedJobId(j.id ?? null)}
+                          className={`shrink-0 rounded-2xl px-3.5 py-2 border text-left transition-all flex items-center gap-2 ${
+                            isActive
+                              ? "bg-[#0B1F17] text-white border-[#0B1F17] shadow-sm"
+                              : "bg-white text-slate-700 border-slate-200/80 hover:border-teal-300"
                           }`}
                         >
-                          <Icon className="w-4 h-4" />
-                          <span className="text-xs font-bold leading-tight">{t.ur}</span>
-                          <span className="text-[10px] opacity-75 font-normal leading-none">{t.en}</span>
+                          <span
+                            className={`w-2 h-2 rounded-full shrink-0 ${
+                              isSettled ? "bg-emerald-400" : "bg-rose-500"
+                            }`}
+                          />
+                          <div className="flex flex-col leading-tight">
+                            <span className="text-xs font-bold whitespace-nowrap">
+                              {j.customer_name || "Gahak"}
+                            </span>
+                            <span
+                              className={`text-[10px] tabular-nums ${
+                                isActive ? "text-emerald-200" : "text-slate-400"
+                              }`}
+                            >
+                              Rs. {totals(j).subtotal.toLocaleString()}
+                            </span>
+                          </div>
                         </button>
                       );
                     })}
                   </div>
-                </div>
+                )}
 
-                {/* Inline Munshi AI Assistant Card */}
-                <RecordButton
-                  trade={activeTrade}
-                  onParsed={handleParsed}
-                  onClearUdhar={handleClearUdharAssistant}
-                  onSendReminder={handleSendReminderAssistant}
-                  onNavigate={setActiveTab}
-                  onShowToast={showToast}
-                />
+                {selectedJob ? (
+                  <>
+                    <AudioPlayer
+                      job={selectedJob}
+                      thekedarName={activeThekedar.name}
+                    />
+                    <InvoiceCard
+                      ref={invoiceCardRef}
+                      job={selectedJob}
+                      thekedarName={activeThekedar.name}
+                      thekedarPhone={activeThekedar.phone}
+                      onBack={() => setActiveTab("home")}
+                      onQuickShare={() =>
+                        shareJobToWhatsApp(
+                          selectedJob,
+                          activeThekedar.name,
+                          activeThekedar.phone
+                        )
+                      }
+                    />
+                    <ShareBar
+                      invoiceRef={invoiceCardRef}
+                      job={selectedJob}
+                      thekedarName={activeThekedar.name}
+                      thekedarPhone={activeThekedar.phone}
+                      onStatusMessage={(msg: string) =>
+                        showToast({
+                          titleUr: msg,
+                          titleEn: "Notification",
+                          type: "info",
+                        })
+                      }
+                    />
+                  </>
+                ) : (
+                  <div className="rounded-3xl bg-white border border-dashed border-slate-300 p-8 text-center flex flex-col items-center gap-2 text-slate-500">
+                    <Receipt className="w-8 h-8 text-slate-300" />
+                    <span className="text-sm font-bold text-slate-700">
+                      No receipts yet
+                    </span>
+                    <span className="text-xs text-slate-400">
+                      Create a bill via Voice or Manual entry above.
+                    </span>
+                  </div>
+                )}
               </>
-            ) : (
-              /* Editable Job Card parsed view */
-              <JobCardEditor
-                key={`job-editor-${jobParseSeq}`}
-                job={editingJob}
-                onSave={handleSaveJob}
-                onCancel={() => setEditingJob(null)}
-              />
             )}
           </div>
         )}
 
-        {/* VIEW 2: INVOICES / RECEIPTS */}
-        {activeTab === "invoices" && (
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between px-1">
-              <div className="flex flex-col text-right">
-                <h2 className="text-base font-bold text-slate-800">رسید و بل Receipt</h2>
-                <span className="text-xs text-slate-500">Customer Invoices & Sharing</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingJob(null);
-                  setActiveTab("new-job");
-                }}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-teal-50 text-teal-800 text-xs font-bold border border-teal-200 hover:bg-teal-100"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>نیا بل New</span>
-              </button>
+        {/* VIEW 3: UDHAAR */}
+        {activeTab === "udhar" && (
+          <div className="px-4 pt-4">
+            <UdharList
+              jobs={jobs}
+              thekedarName={activeThekedar.name}
+              thekedarPhone={activeThekedar.phone}
+              onSelectJob={handleSelectJobFromUdhar}
+              onTogglePaid={(id) => {
+                togglePaid(id);
+                showToast({
+                  titleUr: "ادائیگی کا اسٹیٹس تبدیل ہو گیا",
+                  titleEn: "Payment status updated",
+                  type: "success",
+                });
+              }}
+              initialRemindJobId={targetRemindJobId}
+            />
+          </div>
+        )}
+
+        {/* VIEW 4: RATES & PHOTO (Clean Segmented Switcher) */}
+        {activeTab === "tools" && (
+          <div className="px-4 pt-4 flex flex-col gap-4">
+            <div
+              className="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs"
+              dir="ltr"
+            >
+              {(
+                [
+                  {
+                    id: "rates",
+                    label: "Rate Card",
+                    ur: "ریٹ لسٹ",
+                    icon: Tag,
+                  },
+                  {
+                    id: "photo",
+                    label: "Site Photo",
+                    ur: "سیفٹی چیک",
+                    icon: Camera,
+                  },
+                ] as const
+              ).map((sub) => {
+                const Icon = sub.icon;
+                const isSelected = toolsSubTab === sub.id;
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => setToolsSubTab(sub.id)}
+                    className={`relative rounded-xl py-2 px-3 flex items-center justify-center gap-2 transition-colors ${
+                      isSelected
+                        ? "text-white"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    {isSelected && (
+                      <motion.span
+                        layoutId="tools-tab-pill"
+                        transition={{
+                          type: "spring",
+                          stiffness: 420,
+                          damping: 32,
+                        }}
+                        className="absolute inset-0 rounded-xl bg-[#0B1F17] shadow-xs"
+                      />
+                    )}
+                    <Icon className="relative z-10 w-4 h-4 shrink-0" />
+                    <div className="relative z-10 flex flex-col items-start leading-none">
+                      <span className="text-xs font-bold">{sub.label}</span>
+                      <span
+                        className={`text-[9px] mt-0.5 ${
+                          isSelected ? "text-emerald-200" : "text-slate-400"
+                        }`}
+                      >
+                        {sub.ur}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Invoice Selector */}
-            {jobs.length > 1 && (
-              <div className="w-full">
-                <select
-                  value={selectedJobId || (jobs[0] ? jobs[0].id : "")}
-                  onChange={(e) => setSelectedJobId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-2xl border border-slate-200 bg-white text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-700"
-                >
-                  {jobs.map((j) => (
-                    <option key={j.id} value={j.id}>
-                      #{j.id} - {j.customer_name} ({j.trade}) - {j.paid ? "ادا شدہ Paid" : "ادھار Unpaid"}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {selectedJob ? (
-              <>
-                <AudioPlayer job={selectedJob} />
-                <InvoiceCard ref={invoiceCardRef} job={selectedJob} />
-                <ShareBar
-                  invoiceRef={invoiceCardRef}
-                  job={selectedJob}
-                  onStatusMessage={(msg: string) =>
-                    showToast({
-                      titleUr: msg,
-                      titleEn: "Notification",
-                      type: "info",
-                    })
-                  }
-                />
-              </>
-            ) : (
-              <div className="fintech-card rounded-3xl p-8 text-center text-slate-500 text-sm">
-                کوئی بل موجود نہیں ہے۔
-              </div>
-            )}
+            {toolsSubTab === "rates" ? <RateCardEditor /> : <PhotoChecklist />}
           </div>
         )}
 
-        {/* VIEW 3: UDHAR (OUTSTANDING DEBTS) */}
-        {activeTab === "udhar" && (
-          <UdharList
-            jobs={jobs}
-            onSelectJob={handleSelectJobFromUdhar}
-            onTogglePaid={(id) => {
-              togglePaid(id);
-              showToast({
-                titleUr: "ادائیگی کا اسٹیٹس تبدیل ہو گیا",
-                titleEn: "Payment status updated",
-                type: "success",
-              });
-            }}
-            initialRemindJobId={targetRemindJobId}
-          />
+        {/* VIEW 5: DEDICATED PROFILE TAB */}
+        {activeTab === "profile" && (
+          <div className="px-4 pt-4">
+            <ProfileView
+              key={`${activeThekedar.id}-${activeThekedar.name}-${activeThekedar.phone}-${activeThekedar.location}-${activeThekedar.primaryTrade}-${activeThekedar.pin ?? ""}`}
+              profile={activeThekedar}
+              jobs={jobs}
+              onSave={updateThekedarProfile}
+              onLogout={logoutThekedar}
+            />
+          </div>
         )}
-
-        {/* VIEW 4: RATE CARD CATALOG */}
-        {activeTab === "rates" && <RateCardEditor />}
-
-        {/* VIEW 5: PHOTO SAFETY CHECKLIST */}
-        {activeTab === "photo" && <PhotoChecklist />}
       </main>
 
-      {/* SWIPEABLE BOTTOM DRAWER MUNSHI AI ASSISTANT (Triggered by raised center mic) */}
+      {/* SWIPEABLE VOICE DRAWER */}
       <RecordButton
         key={`modal-assistant-${assistantSessionKey}`}
         trade={activeTrade}
@@ -572,7 +840,7 @@ export default function Home() {
         onClearUdhar={handleClearUdharAssistant}
         onSendReminder={handleSendReminderAssistant}
         onNavigate={(tab) => {
-          setActiveTab(tab);
+          handleRecordNavigation(tab);
           setIsAssistantModalOpen(false);
         }}
         onShowToast={showToast}
@@ -581,83 +849,64 @@ export default function Home() {
         onClose={() => setIsAssistantModalOpen(false)}
       />
 
-      {/* FLOATING WHITE PILL BOTTOM NAVIGATION WITH RAISED CENTER MIC */}
-      <nav className="fixed bottom-3 left-4 right-4 z-40 max-w-[390px] mx-auto no-print">
-        <div className="glass-pill-nav rounded-3xl border border-slate-200/90 px-2 py-1.5 flex items-center justify-between relative shadow-xl">
-          {/* Tab 1: Home / New Job */}
-          <button
-            type="button"
-            onClick={() => {
-              setEditingJob(null);
-              setActiveTab("new-job");
-            }}
-            className={`flex-1 flex flex-col items-center justify-center py-1 rounded-2xl transition-all ${
-              activeTab === "new-job"
-                ? "text-teal-800 font-bold"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            <Zap className={`w-5 h-5 ${activeTab === "new-job" ? "text-teal-800" : "text-slate-400"}`} />
-            <span className="text-[11px] font-bold leading-tight mt-0.5">ہوم</span>
-            <span className="text-[9px] text-slate-400 leading-none">Home</span>
-          </button>
+      {/* MORPHING FULL-SCREEN ASK MUNSHI AI SHEET */}
+      <AskMunshiSheet
+        open={isAskOpen}
+        onClose={() => setIsAskOpen(false)}
+        ledger={jobs}
+        thekedarName={activeThekedar.name}
+      />
 
-          {/* Tab 2: Invoices */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("invoices")}
-            className={`flex-1 flex flex-col items-center justify-center py-1 rounded-2xl transition-all ${
-              activeTab === "invoices"
-                ? "text-teal-800 font-bold"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            <Receipt className={`w-5 h-5 ${activeTab === "invoices" ? "text-teal-800" : "text-slate-400"}`} />
-            <span className="text-[11px] font-bold leading-tight mt-0.5">رسیدیں</span>
-            <span className="text-[9px] text-slate-400 leading-none">Invoices</span>
-          </button>
-
-          {/* CENTER: RAISED CIRCULAR EMERALD AI MIC BUTTON */}
-          <div className="flex-1 flex items-center justify-center -mt-7">
-            <button
-              type="button"
-              onClick={openAssistantModal}
-              className="w-14 h-14 rounded-full bg-teal-800 text-white flex flex-col items-center justify-center shadow-lg hover:bg-teal-900 transition-transform active:scale-95 ring-4 ring-white"
-            >
-              <Mic className="w-6 h-6 text-white" />
-              <span className="text-[9px] font-bold leading-none mt-0.5">بولیں</span>
-            </button>
-          </div>
-
-          {/* Tab 3: Udhar */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("udhar")}
-            className={`flex-1 flex flex-col items-center justify-center py-1 rounded-2xl transition-all ${
-              activeTab === "udhar"
-                ? "text-teal-800 font-bold"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            <Wallet className={`w-5 h-5 ${activeTab === "udhar" ? "text-teal-800" : "text-slate-400"}`} />
-            <span className="text-[11px] font-bold leading-tight mt-0.5">ادھار</span>
-            <span className="text-[9px] text-slate-400 leading-none">Udhar</span>
-          </button>
-
-          {/* Tab 4: Rates */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("rates")}
-            className={`flex-1 flex flex-col items-center justify-center py-1 rounded-2xl transition-all ${
-              activeTab === "rates"
-                ? "text-teal-800 font-bold"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            <Tag className={`w-5 h-5 ${activeTab === "rates" ? "text-teal-800" : "text-slate-400"}`} />
-            <span className="text-[11px] font-bold leading-tight mt-0.5">ریٹس</span>
-            <span className="text-[9px] text-slate-400 leading-none">Rates</span>
-          </button>
+      {/* CLEAN FROSTED 5-TAB BOTTOM BAR */}
+      <nav
+        className="fixed bottom-3 left-3 right-3 z-40 max-w-[412px] mx-auto no-print"
+        dir="ltr"
+      >
+        <div className="bg-white/90 backdrop-blur-xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] rounded-[28px] border border-slate-200/80 px-1.5 py-1.5 flex items-center justify-between gap-1">
+          {navTabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  if (tab.id !== "receipts") {
+                    setEditingJob(null);
+                  }
+                  setActiveTab(tab.id);
+                }}
+                className={`relative flex-1 flex flex-col items-center justify-center py-1.5 rounded-2xl transition-colors ${
+                  isActive
+                    ? "text-[#0B1F17] font-bold"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="bottom-nav-pill"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-2xl bg-emerald-500/14 border border-emerald-500/25"
+                  />
+                )}
+                <Icon
+                  className={`relative z-10 w-4 h-4 ${
+                    isActive ? "text-emerald-700" : "text-slate-400"
+                  }`}
+                />
+                <span className="relative z-10 text-[10px] font-bold leading-tight mt-0.5">
+                  {tab.en}
+                </span>
+                <span
+                  className={`relative z-10 text-[9px] leading-none ${
+                    isActive ? "text-emerald-800" : "text-slate-400"
+                  }`}
+                >
+                  {tab.ur}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </nav>
     </div>

@@ -4,10 +4,12 @@ import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import type { JobCard } from "@/lib/types";
 import { totals } from "@/lib/totals";
+import { useStore } from "@/lib/store";
 import { Volume2, Square, Loader2 } from "lucide-react";
 
 interface AudioPlayerProps {
   job: JobCard;
+  thekedarName?: string;
 }
 
 const MAX_AUDIO_CACHE_ENTRIES = 20;
@@ -33,24 +35,27 @@ function setCachedAudio(text: string, dataUrl: string): void {
   speakAudioCache.set(text, dataUrl);
 }
 
-export function AudioPlayer({ job }: AudioPlayerProps) {
+export function AudioPlayer({ job, thekedarName: propsThekedarName }: AudioPlayerProps) {
+  const { activeThekedar } = useStore();
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const { subtotal, balance } = totals(job);
   const advance = job.advance_paid ?? 0;
-  const customer = job.customer_name || "گاہک";
-  const customerHonorific = /صاحب|sahab/i.test(customer)
-    ? `محترم ${customer}`
-    : `محترم ${customer} صاحب`;
+  const trimmedCustomer = (job.customer_name ?? "").trim();
+  const customerName = trimmedCustomer.length > 0 ? trimmedCustomer : "Gahak";
 
-  const speakText =
-    `${customerHonorific}، آپ کی کل رقم ${subtotal} روپے ہے، ` +
-    `ایڈوانس ${advance} روپے وصول ہوئے، ` +
-    (job.paid || balance <= 0
-      ? "اور تمام رقم ادا ہو چکی ہے۔ شکریہ۔"
-      : `اور باقی واجب الادا رقم ${balance} روپے ہے۔ شکریہ۔`);
+  const trimmedThekedar = (propsThekedarName ?? activeThekedar?.name ?? "").trim();
+  const thekedarName = trimmedThekedar.length > 0 ? trimmedThekedar : "Mistri";
+
+  const isSettled = Boolean(job.paid) || balance <= 0;
+
+  const speakText = isSettled
+    ? `${customerName} کی رسید، وصول کنندہ ${thekedarName}۔ کل بل ${subtotal} روپے ہے، اور پوری رقم ادا ہو چکی ہے۔ کوئی بقایا نہیں۔`
+    : advance > 0
+      ? `${customerName} کی رسید، وصول کنندہ ${thekedarName}۔ کل بل ${subtotal} روپے، ایڈوانس ${advance} روپے، اور ${balance} روپے بقایا ہیں۔`
+      : `${customerName} کی رسید، وصول کنندہ ${thekedarName}۔ کل بل ${subtotal} روپے، اور ${balance} روپے بقایا ہیں۔`;
 
   const stopPlayback = () => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -156,18 +161,16 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
       utterance.lang = "ur-PK";
       utterance.voice = urduVoice;
     } else {
-      const romanCustomerRaw = /[A-Za-z]/.test(customer)
-        ? customer.replace(/[^\x20-\x7E]/g, " ").replace(/\s+/g, " ").trim()
+      const romanCustomer = /[A-Za-z0-9]/.test(customerName)
+        ? customerName.replace(/[^\x20-\x7E]/g, " ").replace(/\s+/g, " ").trim() || "Gahak"
         : "Gahak";
-      const romanHonorific = /sahab/i.test(romanCustomerRaw)
-        ? `Mohtaram ${romanCustomerRaw}`
-        : `Mohtaram ${romanCustomerRaw} sahab`;
-      const romanSpeakText =
-        `${romanHonorific}, aap ki kul raqam ${subtotal} rupay hai, ` +
-        `advance ${advance} rupay wasool hue, ` +
-        (job.paid || balance <= 0
-          ? "aur tamam raqam ada ho chuki hai. Shukriya."
-          : `aur baqi raqam ${balance} rupay hai. Shukriya.`);
+      const romanThekedar = /[A-Za-z0-9]/.test(thekedarName)
+        ? thekedarName.replace(/[^\x20-\x7E]/g, " ").replace(/\s+/g, " ").trim() || "Mistri"
+        : "Mistri";
+
+      const romanSpeakText = isSettled
+        ? `${romanCustomer} ki raseed, wasool kuninda ${romanThekedar}. Kul bill ${subtotal} rupay hai, aur poori raqam ada ho chuki hai. Koi baqaya nahi.`
+        : `${romanCustomer} ki raseed, wasool kuninda ${romanThekedar}. Kul bill ${subtotal} rupay, advance ${advance} rupay, baqaya ${balance} rupay.`;
 
       utterance = new SpeechSynthesisUtterance(romanSpeakText);
       utterance.lang = "en-PK";
@@ -185,13 +188,16 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
   };
 
   return (
-    <div className="w-full bg-emerald-50/60 border border-emerald-200/60 rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-sm no-print" dir="rtl">
+    <div
+      className="w-full bg-white/95 border border-emerald-200/80 rounded-2xl p-3 flex items-center justify-between gap-3 shadow-xs no-print"
+      dir="rtl"
+    >
       <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={handleSpeak}
           disabled={isLoading}
-          className={`w-11 h-11 rounded-full flex items-center justify-center transition-all shadow-sm active:scale-95 min-h-[44px] min-w-[44px] ${
+          className={`w-11 h-11 rounded-full flex items-center justify-center transition-all shadow-sm active:scale-95 min-h-[48px] min-w-[48px] ${
             isPlaying
               ? "bg-rose-600 text-white ring-4 ring-rose-600/20"
               : "bg-emerald-700 text-white hover:bg-emerald-800 ring-2 ring-emerald-600/20"
@@ -207,12 +213,14 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
           )}
         </button>
 
-        <div className="flex flex-col">
-          <span className="font-urdu text-sm font-bold text-slate-900 leading-loose">
+        <div className="flex flex-col gap-0.5 text-right">
+          <span className="font-urdu text-sm font-bold text-slate-900">
             {isPlaying ? "رسید سنائی جا رہی ہے..." : "رسید بول کر سنائیں"}
           </span>
-          <span className="text-[10px] text-slate-400 font-medium leading-none">
-            {isPlaying ? "Playing voice receipt" : "Voice Invoice Reader Urdu"}
+          <span className="text-[11px] text-slate-500 font-medium leading-tight">
+            {isPlaying
+              ? `Reading ${customerName} • ${thekedarName}`
+              : `Voice Receipt • ${customerName}`}
           </span>
         </div>
       </div>

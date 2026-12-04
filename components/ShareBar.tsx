@@ -5,18 +5,73 @@ import { toPng } from "html-to-image";
 import { toast } from "sonner";
 import type { JobCard } from "@/lib/types";
 import { totals } from "@/lib/totals";
-import { Download, Send, Printer } from "lucide-react";
+import { Download, Send, Printer, QrCode, ChevronsRight } from "lucide-react";
 
 interface ShareBarProps {
   cardRef?: React.RefObject<HTMLDivElement | null>;
   invoiceRef?: React.RefObject<HTMLDivElement | null>;
   job: JobCard;
+  thekedarName?: string;
+  thekedarPhone?: string;
   onStatusMessage?: (msg: string) => void;
 }
 
-export function ShareBar({ cardRef, invoiceRef, job, onStatusMessage }: ShareBarProps) {
-  const [isGenerating, setIsGenerating] = useState(false);
+export function shareJobToWhatsApp(
+  job: JobCard,
+  thekedarName?: string,
+  thekedarPhone?: string
+) {
   const { subtotal, balance } = totals(job);
+  const customer = (job.customer_name ?? "").trim() || "Gahak";
+  const receiver = (thekedarName ?? "").trim() || "Mistri";
+  const statusText =
+    job.paid || balance <= 0
+      ? "مکمل ادا شدہ (PAID)"
+      : `بقایا ادھار: Rs. ${balance}`;
+  const itemsList = job.items
+    .map(
+      (i) =>
+        `• ${i.desc} (${i.qty}x) = Rs. ${(i.unit_price ?? 0) * i.qty}`
+    )
+    .join("\n");
+
+  const issuerLine = `وصول کنندہ: ${receiver}${thekedarPhone ? ` (${thekedarPhone})` : ""}`;
+
+  const message =
+    `*مستری منشی رسید (Mistri Munshi Receipt)*\n` +
+    `${issuerLine}\n` +
+    `گاہک: ${customer}\n` +
+    `فون: ${job.customer_phone || "—"}\n` +
+    `علاقہ: ${job.area || "کراچی"}\n` +
+    `--------------------------------\n` +
+    `*کام اور سامان:*\n${itemsList}\n` +
+    `--------------------------------\n` +
+    `کل رقم: Rs. ${subtotal}\n` +
+    `ایڈوانس ادا: Rs. ${job.advance_paid}\n` +
+    `*صافی بقایا: Rs. ${balance}*\n` +
+    `حالت: ${statusText}\n\n` +
+    `شکریہ! ${receiver}`;
+
+  let phone = job.customer_phone ? job.customer_phone.replace(/\D/g, "") : "";
+  if (phone.startsWith("0")) {
+    phone = "92" + phone.slice(1);
+  }
+  const url = phone
+    ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+    : `https://wa.me/?text=${encodeURIComponent(message)}`;
+
+  window.open(url, "_blank");
+}
+
+export function ShareBar({
+  cardRef,
+  invoiceRef,
+  job,
+  thekedarName,
+  thekedarPhone,
+  onStatusMessage,
+}: ShareBarProps) {
+  const [isGenerating, setIsGenerating] = useState(false);
   const targetRef = invoiceRef || cardRef;
 
   const handleDownloadPng = async () => {
@@ -48,78 +103,49 @@ export function ShareBar({ cardRef, invoiceRef, job, onStatusMessage }: ShareBar
   };
 
   const handleWhatsAppShare = () => {
-    const customer = job.customer_name || "محترم گاہک";
-    const statusText = job.paid || balance <= 0 ? "مکمل ادا شدہ (PAID)" : `بقایا ادھار: Rs. ${balance}`;
-    const itemsList = job.items
-      .map(
-        (i) =>
-          `• ${i.desc} (${i.qty}x) = Rs. ${(i.unit_price ?? 0) * i.qty}`
-      )
-      .join("\n");
-
-    const message = `*مستری منشی رسید (Mistri Munshi Receipt)*\n` +
-      `گاہک: ${customer}\n` +
-      `فون: ${job.customer_phone || "—"}\n` +
-      `علاقہ: ${job.area || "کراچی"}\n` +
-      `--------------------------------\n` +
-      `*کام اور سامان:*\n${itemsList}\n` +
-      `--------------------------------\n` +
-      `کل رقم: Rs. ${subtotal}\n` +
-      `ایڈوانس ادا: Rs. ${job.advance_paid}\n` +
-      `*صافی بقایا: Rs. ${balance}*\n` +
-      `حالت: ${statusText}\n\n` +
-      `شکریہ! مستری منشی کراچی`;
-
-    let phone = job.customer_phone ? job.customer_phone.replace(/\D/g, "") : "";
-    if (phone.startsWith("0")) {
-      phone = "92" + phone.slice(1);
-    }
-    const url = phone
-      ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
-      : `https://wa.me/?text=${encodeURIComponent(message)}`;
-
-    window.open(url, "_blank");
+    shareJobToWhatsApp(job, thekedarName, thekedarPhone);
   };
 
   return (
-    <div className="w-full flex flex-col gap-2.5 no-print" dir="rtl">
-      <div className="grid grid-cols-3 gap-2.5">
-        {/* Download PNG Button */}
-        <button
-          type="button"
-          onClick={handleDownloadPng}
-          disabled={isGenerating}
-          className="py-3 px-2 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl font-bold flex flex-col items-center justify-center gap-1 transition-all disabled:opacity-50 shadow-sm min-h-[56px] active:scale-95"
-        >
-          <Download className="w-4 h-4 text-emerald-400" />
-          <span className="text-xs leading-tight font-bold font-arabic">
-            {isGenerating ? "بن رہی ہے..." : "تصویر ڈاؤن لوڈ"}
-          </span>
-          <span className="text-[10px] font-normal text-slate-400 leading-none">Save PNG</span>
-        </button>
+    <div className="w-full flex items-center gap-2.5 no-print" dir="ltr">
+      {/* Circular Download PNG Icon Button */}
+      <button
+        type="button"
+        onClick={handleDownloadPng}
+        disabled={isGenerating}
+        aria-label="Download receipt PNG"
+        title="Save PNG"
+        className="w-12 h-12 rounded-full bg-[#0D1012] hover:bg-slate-800 text-white flex items-center justify-center shadow-md transition-all active:scale-95 disabled:opacity-50 shrink-0"
+      >
+        <Download className="w-5 h-5" />
+      </button>
 
-        {/* WhatsApp Share Button */}
-        <button
-          type="button"
-          onClick={handleWhatsAppShare}
-          className="py-3 px-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-2xl font-bold flex flex-col items-center justify-center gap-1 transition-all shadow-sm min-h-[56px] active:scale-95"
-        >
-          <Send className="w-4 h-4 text-white" />
-          <span className="text-xs leading-tight font-bold font-arabic">واٹس ایپ بھیجیں</span>
-          <span className="text-[10px] font-normal text-emerald-200 leading-none">WhatsApp</span>
-        </button>
+      {/* Circular Print Icon Button */}
+      <button
+        type="button"
+        onClick={handlePrint}
+        aria-label="Print receipt"
+        title="Print PDF"
+        className="w-12 h-12 rounded-full bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 flex items-center justify-center shadow-sm transition-all active:scale-95 shrink-0"
+      >
+        <Printer className="w-5 h-5" />
+      </button>
 
-        {/* Print / PDF Button */}
-        <button
-          type="button"
-          onClick={handlePrint}
-          className="py-3 px-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 rounded-2xl font-bold flex flex-col items-center justify-center gap-1 transition-all shadow-sm min-h-[56px] active:scale-95"
-        >
-          <Printer className="w-4 h-4 text-slate-600" />
-          <span className="text-xs leading-tight font-bold font-arabic">پرنٹ رسید</span>
-          <span className="text-[10px] font-normal text-slate-400 leading-none">Print PDF</span>
-        </button>
-      </div>
+      {/* Vibrant Lime-Emerald Share Receipt Pill CTA */}
+      <button
+        type="button"
+        onClick={handleWhatsAppShare}
+        className="flex-1 h-12 rounded-full bg-gradient-to-r from-[#B8E986] via-[#6EE7B7] to-[#10B981] hover:brightness-105 text-[#0B1F17] font-extrabold text-xs px-2 pr-4 flex items-center justify-between shadow-lg transition-all active:scale-98"
+      >
+        <span className="w-9 h-9 rounded-full bg-[#0B1F17] text-[#B8E986] flex items-center justify-center shrink-0">
+          <QrCode className="w-4 h-4" />
+        </span>
+        <span className="flex items-center gap-1.5 font-extrabold tracking-tight">
+          <Send className="w-3.5 h-3.5" />
+          <span>Share Receipt</span>
+        </span>
+        <ChevronsRight className="w-4 h-4 text-[#0B1F17]/70 shrink-0" />
+      </button>
     </div>
   );
 }

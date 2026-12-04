@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
-import { Noto_Naskh_Arabic, Noto_Nastaliq_Urdu, Plus_Jakarta_Sans } from "next/font/google";
+import {
+  Noto_Naskh_Arabic,
+  Noto_Nastaliq_Urdu,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import "./globals.css";
-import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/sonner";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-sans",
+  variable: "--font-jakarta",
   display: "swap",
 });
 
@@ -17,10 +20,10 @@ const notoNaskh = Noto_Naskh_Arabic({
   display: "swap",
 });
 
-const notoNastaliq = Noto_Nastaliq_Urdu({
+const notoUrdu = Noto_Nastaliq_Urdu({
   subsets: ["arabic"],
   weight: ["400", "700"],
-  variable: "--font-urdu",
+  variable: "--font-noto-urdu",
   display: "swap",
 });
 
@@ -36,17 +39,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="ur"
-      dir="rtl"
-      className={cn(
-        "h-full antialiased font-sans",
-        plusJakartaSans.variable,
-        notoNaskh.variable,
-        notoNastaliq.variable
-      )}
-    >
-      <body className="min-h-full flex flex-col text-slate-900 overflow-x-hidden selection:bg-teal-100 selection:text-teal-900">
+    <html lang="ur" dir="rtl" className="h-full">
+      <body
+        className={`${plusJakarta.variable} ${notoNaskh.variable} ${notoUrdu.variable} font-sans antialiased min-h-full flex flex-col text-slate-900 overflow-x-hidden selection:bg-teal-100 selection:text-teal-900`}
+      >
         <Toaster position="top-center" richColors theme="light" />
         <div className="w-full max-w-md mx-auto min-h-screen flex flex-col relative shadow-2xl border-x border-slate-200/60 bg-transparent">
           {children}

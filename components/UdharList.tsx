@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import type { JobCard } from "@/lib/types";
 import { totals } from "@/lib/totals";
 import { useStore } from "@/lib/store";
@@ -18,6 +18,8 @@ interface UdharListProps {
   onSelectJob?: (job: JobCard) => void;
   onTogglePaid?: (id: string) => void;
   initialRemindJobId?: string | null;
+  thekedarName?: string;
+  thekedarPhone?: string;
 }
 
 export function UdharList({
@@ -25,10 +27,14 @@ export function UdharList({
   onSelectJob,
   onTogglePaid,
   initialRemindJobId,
+  thekedarName: propsThekedarName,
+  thekedarPhone: propsThekedarPhone,
 }: UdharListProps) {
   const store = useStore();
   const jobs = propsJobs || store.jobs;
   const togglePaid = onTogglePaid || store.togglePaid;
+  const thekedarName = propsThekedarName ?? store.activeThekedar?.name;
+  const thekedarPhone = propsThekedarPhone ?? store.activeThekedar?.phone;
 
   const [remindModalJob, setRemindModalJob] = useState<JobCard | null>(null);
   const [remindMessage, setRemindMessage] = useState<string>("");
@@ -44,16 +50,20 @@ export function UdharList({
     return sum + totals(j).balance;
   }, 0);
 
-  const handleOpenRemindModal = async (job: JobCard) => {
+  const handleOpenRemindModal = useCallback(async (job: JobCard) => {
     const { balance } = totals(job);
     const customer = job.customer_name || "محترم گاہک";
+
+    const signature = thekedarName
+      ? `\n— ${thekedarName}${thekedarPhone ? ` (${thekedarPhone})` : ""}`
+      : "\nمستری منشی سروسز، کراچی";
 
     const defaultMsg =
       `السلام علیکم ${customer} صاحب، امید ہے آپ خیریت سے ہوں گے۔\n` +
       `مستری منشی کے ذریعے سروس کے بقیہ واجبات درج ذیل ہیں:\n` +
       `• کل بقایا رقم: Rs. ${balance}\n` +
-      `براہ کرم سہولت کے مطابق ادائیگی کر دیجیے۔ شکریہ!\n` +
-      `مستری منشی سروسز، کراچی`;
+      `براہ کرم سہولت کے مطابق ادائیگی کر دیجیے۔ شکریہ!` +
+      signature;
 
     setRemindModalJob(job);
     setRemindMessage(defaultMsg);
@@ -77,10 +87,11 @@ export function UdharList({
 
       if (res.ok) {
         const data = await res.json();
-        if (data.text) {
-          setRemindMessage(data.text);
-        } else if (data.message) {
-          setRemindMessage(data.message);
+        const generated = data.text || data.message;
+        if (generated) {
+          setRemindMessage(
+            thekedarName ? `${generated.trim()}${signature}` : generated
+          );
         }
       }
     } catch (err) {
@@ -88,7 +99,7 @@ export function UdharList({
     } finally {
       setIsSendingRemind(false);
     }
-  };
+  }, [thekedarName, thekedarPhone]);
 
   useEffect(() => {
     if (initialRemindJobId) {
@@ -100,7 +111,7 @@ export function UdharList({
         return () => clearTimeout(timer);
       }
     }
-  }, [initialRemindJobId, jobs]);
+  }, [initialRemindJobId, jobs, handleOpenRemindModal]);
 
   const handleSendWhatsApp = () => {
     if (!remindModalJob) return;

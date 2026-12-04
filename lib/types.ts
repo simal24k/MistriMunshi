@@ -15,6 +15,15 @@ export interface Item {
     rate_card_id: string | null;
 }
 
+export interface ThekedarProfile {
+    id: string;
+    name: string;
+    phone: string;
+    location: string;
+    primaryTrade: Trade;
+    pin?: string;
+}
+
 export interface JobCard {
     id?: string;
     created?: string;
