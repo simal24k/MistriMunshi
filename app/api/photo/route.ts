@@ -87,6 +87,7 @@ export async function POST(req: Request) {
         temperature: 0.2,
         responseMimeType: "application/json",
         responseSchema: PHOTO_CHECKLIST_SCHEMA,
+        thinkingConfig: { thinkingBudget: 0 },
       },
     });
 

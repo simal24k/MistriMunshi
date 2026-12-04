@@ -215,6 +215,7 @@ export async function POST(req: Request) {
         temperature: 0.1,
         responseMimeType: "application/json",
         responseSchema: JOB_CARD_SCHEMA,
+        thinkingConfig: { thinkingBudget: 0 },
       },
     });
 

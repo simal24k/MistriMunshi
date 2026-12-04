@@ -1,5 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 
+export const maxDuration = 60;
+
 type SpeakRequest = {
   text: string;
 };

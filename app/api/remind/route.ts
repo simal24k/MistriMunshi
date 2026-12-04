@@ -1,5 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 
+export const maxDuration = 60;
+
 type RemindRequest = {
   name: string;
   amount: number;
@@ -54,6 +56,7 @@ Rules:
 - Zero threats, zero pressure, zero harsh or rude tone.
 - Output only the message text itself with no extra commentary or quotation marks.`,
         temperature: 0.4,
+        thinkingConfig: { thinkingBudget: 0 },
       },
     });
 
