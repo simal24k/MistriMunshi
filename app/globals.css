@@ -1,26 +1,54 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --font-naskh: var(--font-naskh, "Noto Naskh Arabic", system-ui, sans-serif);
+    --font-nastaliq: var(--font-nastaliq, "Noto Nastaliq Urdu", serif);
+    --charcoal: #1F2933;
+    --amber: #F5A524;
+    --cream: #FFF8EC;
+    --green-paid: #16A34A;
+    --red-unpaid: #DC2626;
+  }
+
+  body {
+    font-family: var(--font-naskh);
+    color: var(--charcoal);
+    background-color: var(--cream);
+  }
+
+  h1, h2, h3, .font-nastaliq {
+    font-family: var(--font-nastaliq);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Minimum 48px touch targets for mobile accessibility */
+button, input, select, textarea, a.interactive-btn {
+  min-height: 48px;
+}
+
+/* Print styles for Receipt / Invoice PDF generation */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-card {
+    box-shadow: none !important;
+    border: 1px solid #111827 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 16px !important;
+    background: #ffffff !important;
+  }
 }

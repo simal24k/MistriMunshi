@@ -1,69 +1,347 @@
-import Image from "next/image";
+"use client";
+
+import { useState, useRef } from "react";
+import type { JobCard, Trade } from "@/lib/types";
+import { useStore } from "@/lib/store";
+import { RecordButton } from "@/components/RecordButton";
+import { JobCardEditor } from "@/components/JobCardEditor";
+import { InvoiceCard } from "@/components/InvoiceCard";
+import { ShareBar } from "@/components/ShareBar";
+import { AudioPlayer } from "@/components/AudioPlayer";
+import { UdharList } from "@/components/UdharList";
+import { RateCardEditor } from "@/components/RateCardEditor";
+import { PhotoChecklist } from "@/components/PhotoChecklist";
+
+type NavTab = "new-job" | "invoices" | "udhar" | "rates" | "photo";
 
 export default function Home() {
+  const { jobs, saveJob, isLoaded } = useStore();
+  const [activeTab, setActiveTab] = useState<NavTab>("new-job");
+  const [activeTrade, setActiveTrade] = useState<Trade>("electrician");
+
+  // State for new job workflow
+  const [editingJob, setEditingJob] = useState<JobCard | null>(null);
+
+  // State for selected job in invoices view
+  const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+
+  // Ref for Invoice card snapshot
+  const invoiceCardRef = useRef<HTMLDivElement>(null);
+
+  // Default to first job if none selected
+  const selectedJob = jobs.find((j) => j.id === selectedJobId) || jobs[0] || null;
+
+  const handleParsed = (job: JobCard) => {
+    setEditingJob(job);
+  };
+
+  const handleSaveJob = (saved: JobCard) => {
+    const committed = saveJob(saved);
+    setEditingJob(null);
+    if (committed.id) {
+      setSelectedJobId(committed.id);
+    }
+    setActiveTab("invoices");
+  };
+
+  const handleSelectJobFromUdhar = (job: JobCard) => {
+    if (job.id) {
+      setSelectedJobId(job.id);
+    }
+    setActiveTab("invoices");
+  };
+
+  if (!isLoaded) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center p-6 gap-3 min-h-screen">
+        <div className="w-10 h-10 border-4 border-[#F5A524] border-t-transparent rounded-full animate-spin" />
+        <div className="font-nastaliq text-lg font-bold text-[#1F2933]">
+          مستری منشی لوڈ ہو رہا ہے...
+        </div>
+        <div className="text-xs text-[#1F2933]/60">Loading Karachi Tech Ledger...</div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="flex-1 flex flex-col min-h-screen pb-24 relative bg-[#FFF8EC]">
+      {/* Top Application Header */}
+      <header className="sticky top-0 z-30 bg-[#1F2933] text-white px-4 py-3 shadow-md flex items-center justify-between no-print">
+        <div className="flex items-center gap-2">
+          <div className="w-10 h-10 rounded-xl bg-[#F5A524] flex items-center justify-center text-[#1F2933] font-black text-xl shadow">
+            م
+          </div>
+          <div>
+            <h1 className="font-nastaliq text-xl font-bold leading-tight text-[#F5A524]">
+              مستری منشی
+            </h1>
+            <div className="text-[10px] text-white/70 font-semibold tracking-wider">
+              MISTRI MUNSHI • KARACHI
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        {/* Quick Trade Badge */}
+        <div className="flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-full text-xs font-semibold">
+          <span className="text-sm">
+            {activeTrade === "electrician"
+              ? "⚡"
+              : activeTrade === "plumber"
+              ? "🔧"
+              : activeTrade === "ac"
+              ? "❄️"
+              : "🔨"}
+          </span>
+          <span className="text-white/90">
+            {activeTrade === "electrician"
+              ? "برقی"
+              : activeTrade === "plumber"
+              ? "پلمبر"
+              : activeTrade === "ac"
+              ? "اے سی"
+              : "کاریگر"}
+          </span>
         </div>
+      </header>
+
+      {/* Main Content Area */}
+      <main className="flex-1 w-full max-w-md mx-auto">
+        {/* VIEW 1: NEW JOB (RECORD + EDITOR) */}
+        {activeTab === "new-job" && (
+          <div className="p-4 flex flex-col gap-4">
+            {!editingJob ? (
+              <>
+                {/* Trade Selector Tabs */}
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-bold text-[#1F2933]">
+                    آپ کا شعبہ / Select Your Trade:
+                  </span>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {(
+                      [
+                        { id: "electrician", icon: "⚡", ur: "الیکٹریشن", en: "Electrician" },
+                        { id: "plumber", icon: "🔧", ur: "پلمبر", en: "Plumber" },
+                        { id: "ac", icon: "❄️", ur: "اے سی", en: "AC Tech" },
+                        { id: "other", icon: "🔨", ur: "دیگر", en: "Other" },
+                      ] as const
+                    ).map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setActiveTrade(t.id)}
+                        className={`p-2 rounded-xl text-xs font-bold flex flex-col items-center justify-center transition-all min-h-[48px] ${
+                          activeTrade === t.id
+                            ? "bg-[#1F2933] text-white shadow-md ring-2 ring-[#F5A524]"
+                            : "bg-white text-[#1F2933] border border-[#1F2933]/15 hover:bg-[#FFF8EC]"
+                        }`}
+                      >
+                        <span className="text-lg">{t.icon}</span>
+                        <span className="font-nastaliq text-xs leading-none">{t.ur}</span>
+                        <span className="text-[9px] opacity-75">{t.en}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Record Button Component */}
+                <RecordButton trade={activeTrade} onParsed={handleParsed} />
+
+                {/* Quick Helper Banner */}
+                <div className="p-3 bg-amber-500/10 border border-[#F5A524]/30 rounded-xl text-xs text-[#1F2933] flex items-start gap-2">
+                  <span className="text-base">💡</span>
+                  <div>
+                    <span className="font-bold">رہنمائی: </span>
+                    مائیک کا بٹن دبا کر بولیں، جیسے: &quot;فین انسٹال کیا 800 روپے اور 2 سوئچ لگائے&quot;۔
+                    کمپیوٹر خودکار بل تیار کرے گا۔
+                  </div>
+                </div>
+              </>
+            ) : (
+              <JobCardEditor
+                initialJob={editingJob}
+                onSave={handleSaveJob}
+                onCancel={() => setEditingJob(null)}
+              />
+            )}
+          </div>
+        )}
+
+        {/* VIEW 2: INVOICES (INVOICECARD + SHAREBAR + AUDIOPLAYER) */}
+        {activeTab === "invoices" && (
+          <div className="p-4 flex flex-col gap-4">
+            {/* Job Selector Dropdown / Scroll list if multiple */}
+            {jobs.length > 0 && (
+              <div className="flex flex-col gap-1.5 no-print">
+                <div className="flex justify-between items-center">
+                  <label className="text-xs font-bold text-[#1F2933]">
+                    رسید منتخب کریں / Select Invoice:
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingJob(null);
+                      setActiveTab("new-job");
+                    }}
+                    className="text-xs font-bold text-[#1F2933] hover:text-[#F5A524] underline"
+                  >
+                    + نیا بل بنائیں (New)
+                  </button>
+                </div>
+                <select
+                  value={selectedJob?.id || ""}
+                  onChange={(e) => setSelectedJobId(e.target.value)}
+                  className="w-full p-2.5 bg-white border-2 border-[#1F2933]/20 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-[#F5A524]"
+                >
+                  {jobs.map((j) => (
+                    <option key={j.id} value={j.id}>
+                      #{j.id} - {j.customer_name || "گاہک"} ({j.trade}) - {j.paid ? "ادا شدہ" : "ادھار"}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {selectedJob ? (
+              <div className="flex flex-col gap-4">
+                {/* Voice Audio Reader */}
+                <AudioPlayer job={selectedJob} />
+
+                {/* Customer Receipt Card */}
+                <InvoiceCard ref={invoiceCardRef} job={selectedJob} />
+
+                {/* Share, Download PNG, Print Bar */}
+                <ShareBar cardRef={invoiceCardRef} job={selectedJob} />
+
+                {/* Edit Button for this job */}
+                <div className="no-print pt-2 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingJob(selectedJob);
+                      setActiveTab("new-job");
+                    }}
+                    className="flex-1 py-2.5 px-4 bg-white border border-[#1F2933]/30 hover:bg-gray-50 text-[#1F2933] rounded-xl text-xs font-bold flex flex-col items-center justify-center min-h-[48px]"
+                  >
+                    <span className="font-nastaliq text-xs">اس بل میں ترمیم کریں</span>
+                    <span className="text-[9px] text-[#1F2933]/60">Edit This Job</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="p-8 text-center bg-white rounded-2xl border-2 border-dashed border-gray-300 flex flex-col items-center gap-3">
+                <span className="text-4xl">📄</span>
+                <div className="font-nastaliq text-lg font-bold text-[#1F2933]">
+                  کوئی رسید موجود نہیں ہے
+                </div>
+                <div className="text-xs text-[#1F2933]/60">
+                  نیا کام درج کرنے کیلئے &quot;نیا کام&quot; ٹیب کا انتخاب کریں۔
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("new-job")}
+                  className="mt-2 py-2.5 px-5 bg-[#F5A524] text-[#1F2933] font-bold rounded-xl text-xs min-h-[48px] flex items-center justify-center"
+                >
+                  + نیا بل بنائیں (New Job)
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* VIEW 3: UDHAR TRACKER */}
+        {activeTab === "udhar" && (
+          <UdharList onSelectJob={handleSelectJobFromUdhar} />
+        )}
+
+        {/* VIEW 4: RATE CARD EDITOR */}
+        {activeTab === "rates" && <RateCardEditor />}
+
+        {/* VIEW 5: PHOTO SAFETY CHECKLIST */}
+        {activeTab === "photo" && <PhotoChecklist />}
       </main>
+
+      {/* CLEAN BOTTOM MOBILE NAVIGATION BAR (Rule 10: >=48px tap targets, high contrast) */}
+      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-[#1F2933] text-white border-t-2 border-[#F5A524]/30 shadow-2xl no-print">
+        <div className="w-full max-w-md mx-auto grid grid-cols-5 px-1 py-1">
+          {/* Tab 1: New Job */}
+          <button
+            type="button"
+            onClick={() => {
+              setEditingJob(null);
+              setActiveTab("new-job");
+            }}
+            className={`flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all min-h-[48px] ${
+              activeTab === "new-job"
+                ? "bg-[#F5A524] text-[#1F2933] font-bold shadow-md scale-102"
+                : "text-white/80 hover:text-white hover:bg-white/5"
+            }`}
+          >
+            <span className="text-lg">🎙️</span>
+            <span className="font-nastaliq text-xs leading-none mt-0.5">نیا کام</span>
+            <span className="text-[8px] opacity-80 leading-tight">New Job</span>
+          </button>
+
+          {/* Tab 2: Invoices */}
+          <button
+            type="button"
+            onClick={() => setActiveTab("invoices")}
+            className={`flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all min-h-[48px] ${
+              activeTab === "invoices"
+                ? "bg-[#F5A524] text-[#1F2933] font-bold shadow-md scale-102"
+                : "text-white/80 hover:text-white hover:bg-white/5"
+            }`}
+          >
+            <span className="text-lg">📋</span>
+            <span className="font-nastaliq text-xs leading-none mt-0.5">رسیدیں</span>
+            <span className="text-[8px] opacity-80 leading-tight">Invoices</span>
+          </button>
+
+          {/* Tab 3: Udhar */}
+          <button
+            type="button"
+            onClick={() => setActiveTab("udhar")}
+            className={`flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all min-h-[48px] ${
+              activeTab === "udhar"
+                ? "bg-[#F5A524] text-[#1F2933] font-bold shadow-md scale-102"
+                : "text-white/80 hover:text-white hover:bg-white/5"
+            }`}
+          >
+            <span className="text-lg">💰</span>
+            <span className="font-nastaliq text-xs leading-none mt-0.5">ادھار</span>
+            <span className="text-[8px] opacity-80 leading-tight">Udhar</span>
+          </button>
+
+          {/* Tab 4: Rates */}
+          <button
+            type="button"
+            onClick={() => setActiveTab("rates")}
+            className={`flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all min-h-[48px] ${
+              activeTab === "rates"
+                ? "bg-[#F5A524] text-[#1F2933] font-bold shadow-md scale-102"
+                : "text-white/80 hover:text-white hover:bg-white/5"
+            }`}
+          >
+            <span className="text-lg">🏷️</span>
+            <span className="font-nastaliq text-xs leading-none mt-0.5">ریٹ کارڈ</span>
+            <span className="text-[8px] opacity-80 leading-tight">Rates</span>
+          </button>
+
+          {/* Tab 5: Photo */}
+          <button
+            type="button"
+            onClick={() => setActiveTab("photo")}
+            className={`flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all min-h-[48px] ${
+              activeTab === "photo"
+                ? "bg-[#F5A524] text-[#1F2933] font-bold shadow-md scale-102"
+                : "text-white/80 hover:text-white hover:bg-white/5"
+            }`}
+          >
+            <span className="text-lg">📸</span>
+            <span className="font-nastaliq text-xs leading-none mt-0.5">فوٹو چیک</span>
+            <span className="text-[8px] opacity-80 leading-tight">Photo</span>
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }
