@@ -141,7 +141,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const model = process.env.MODEL_REASON || "gemini-3.5-flash-lite";
+    const model = process.env.MODEL_REASON || "gemini-3.8-flash";
     const ai = new GoogleGenAI({ apiKey });
 
     const contents: Content[] = [
