@@ -39,7 +39,14 @@ export async function POST(req: Request) {
     }
 
     return Response.json({ audioBase64, mimeType });
-  } catch {
-    return Response.json({ error: "TTS unavailable" }, { status: 502 });
+  } catch (err) {
+    console.error("TTS error:", err);
+    return Response.json(
+      {
+        error: "TTS unavailable",
+        detail: err instanceof Error ? err.message : String(err),
+      },
+      { status: 502 }
+    );
   }
 }
