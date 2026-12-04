@@ -82,11 +82,11 @@ export function ShareBar({ cardRef, job }: ShareBarProps) {
           type="button"
           onClick={handleDownloadPng}
           disabled={isGenerating}
-          className="py-3 px-2 bg-[#1F2933] hover:bg-[#2e3b48] text-white rounded-xl font-bold flex flex-col items-center justify-center gap-1.5 transition-all disabled:opacity-50 shadow min-h-[52px]"
+          className="py-3 px-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold flex flex-col items-center justify-center gap-1 transition-all disabled:opacity-50 shadow-sm min-h-[52px]"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
-            className="w-5 h-5 text-[#F5A524]"
+            className="w-5 h-5 text-amber-400"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -108,7 +108,7 @@ export function ShareBar({ cardRef, job }: ShareBarProps) {
         <button
           type="button"
           onClick={handleWhatsAppShare}
-          className="py-3 px-2 bg-[#16A34A] hover:bg-[#15803d] text-white rounded-xl font-bold flex flex-col items-center justify-center gap-1.5 transition-all shadow min-h-[52px]"
+          className="py-3 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex flex-col items-center justify-center gap-1 transition-all shadow-sm min-h-[52px]"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -126,11 +126,11 @@ export function ShareBar({ cardRef, job }: ShareBarProps) {
         <button
           type="button"
           onClick={handlePrint}
-          className="py-3 px-2 bg-[#F5A524] hover:bg-[#e09418] text-[#1F2933] rounded-xl font-bold flex flex-col items-center justify-center gap-1.5 transition-all shadow min-h-[52px]"
+          className="py-3 px-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-bold flex flex-col items-center justify-center gap-1 transition-all shadow-sm min-h-[52px]"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
-            className="w-5 h-5 text-[#1F2933]"
+            className="w-5 h-5 text-amber-300"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -143,7 +143,7 @@ export function ShareBar({ cardRef, job }: ShareBarProps) {
             />
           </svg>
           <span className="text-xs leading-relaxed font-bold">پرنٹ رسید / PDF</span>
-          <span className="text-[10px] font-normal text-[#1F2933]/70 leading-tight">Print PDF</span>
+          <span className="text-[10px] font-normal text-teal-100 leading-tight">Print PDF</span>
         </button>
       </div>
     </div>

@@ -111,21 +111,21 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
   };
 
   return (
-    <div className="w-full bg-[#FFF8EC] border-2 border-[#1F2933]/20 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-sm no-print">
+    <div className="w-full bg-teal-50/70 border border-teal-200/80 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-sm no-print">
       <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={handleSpeak}
           disabled={isLoading}
-          className={`w-12 h-12 rounded-full flex items-center justify-center transition-all shadow-md active:scale-95 min-h-[48px] min-w-[48px] ${
+          className={`w-12 h-12 rounded-full flex items-center justify-center transition-all shadow-sm active:scale-95 min-h-[48px] min-w-[48px] ${
             isPlaying
-              ? "bg-[#DC2626] text-white ring-4 ring-[#DC2626]/20"
-              : "bg-[#F5A524] text-[#1F2933] hover:bg-[#e09418]"
+              ? "bg-rose-600 text-white ring-4 ring-rose-600/20"
+              : "bg-teal-700 text-white hover:bg-teal-800 ring-2 ring-teal-600/20"
           }`}
           aria-label={isPlaying ? "آواز بند کریں" : "رسید بول کر سنائیں"}
         >
           {isLoading ? (
-            <div className="w-5 h-5 border-2 border-[#1F2933] border-t-transparent rounded-full animate-spin" />
+            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
           ) : isPlaying ? (
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -153,11 +153,11 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
           )}
         </button>
 
-        <div className="flex flex-col gap-1">
-          <div className="text-base font-bold text-[#1F2933] leading-relaxed">
+        <div className="flex flex-col gap-0.5">
+          <div className="text-base font-bold text-teal-900 leading-relaxed">
             {isPlaying ? "رسید سنائی جا رہی ہے..." : "رسید بول کر سنائیں"}
           </div>
-          <div className="text-xs text-[#1F2933]/70 font-medium leading-tight">
+          <div className="text-xs text-teal-700/80 font-medium leading-tight">
             {isPlaying ? "Playing voice receipt..." : "Voice Invoice Reader (Urdu)"}
           </div>
         </div>
@@ -165,9 +165,9 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
 
       {isPlaying && (
         <div className="flex items-center gap-1">
-          <span className="w-1.5 h-4 bg-[#F5A524] rounded-full animate-bounce [animation-delay:-0.3s]" />
-          <span className="w-1.5 h-6 bg-[#F5A524] rounded-full animate-bounce [animation-delay:-0.15s]" />
-          <span className="w-1.5 h-3 bg-[#F5A524] rounded-full animate-bounce" />
+          <span className="w-1.5 h-4 bg-teal-600 rounded-full animate-bounce [animation-delay:-0.3s]" />
+          <span className="w-1.5 h-6 bg-teal-600 rounded-full animate-bounce [animation-delay:-0.15s]" />
+          <span className="w-1.5 h-3 bg-teal-600 rounded-full animate-bounce" />
         </div>
       )}
     </div>

@@ -18,7 +18,7 @@ const notoNastaliq = Noto_Nastaliq_Urdu({
 
 export const metadata: Metadata = {
   title: "مستری منشی | Mistri Munshi",
-  description: "کراچی کے مستریوں کیلئے آواز سے بل، رسید اور ادھار کھاتہ / Voice-first job card, invoice & udhar tracker for Karachi technicians",
+  description: "کراچی کے کاریگروں کیلئے آواز سے بل، رسید اور ادھار کھاتہ / Voice-first job card, invoice & udhar tracker for Karachi technicians",
 };
 
 export default function RootLayout({
@@ -32,8 +32,8 @@ export default function RootLayout({
       dir="rtl"
       className={`${notoNaskh.variable} ${notoNastaliq.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#FFF8EC] text-[#1F2933]">
-        <div className="w-full max-w-md mx-auto min-h-screen flex flex-col bg-[#FFF8EC] shadow-xl border-x border-[#1F2933]/10 relative">
+      <body className="min-h-full flex flex-col bg-[#F8FAFC] text-slate-900">
+        <div className="w-full max-w-md mx-auto min-h-screen flex flex-col bg-[#F8FAFC] shadow-xl border-x border-slate-200/80 relative">
           {children}
         </div>
       </body>

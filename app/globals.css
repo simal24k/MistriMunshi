@@ -4,17 +4,23 @@
   :root {
     --font-naskh: var(--font-naskh, "Noto Naskh Arabic", system-ui, sans-serif);
     --font-nastaliq: var(--font-nastaliq, "Noto Nastaliq Urdu", serif);
-    --charcoal: #1F2933;
-    --amber: #F5A524;
-    --cream: #FFF8EC;
+    
+    /* Modern Pakistani Fintech Palette (Deep Emerald Teal & Warm Saffron) */
+    --brand-teal: #0F766E;
+    --brand-teal-dark: #115E59;
+    --brand-teal-light: #F0FDFA;
+    --brand-gold: #D97706;
+    --slate-bg: #F8FAFC;
+    --card-white: #FFFFFF;
     --green-paid: #16A34A;
     --red-unpaid: #DC2626;
   }
 
   body {
     font-family: var(--font-naskh);
-    color: var(--charcoal);
-    background-color: var(--cream);
+    color: #0F172A;
+    background-color: #F8FAFC;
+    -webkit-tap-highlight-color: transparent;
   }
 
   /* Reserved exclusively for Brand Header and Main Receipt Title */
@@ -26,6 +32,13 @@
 /* Minimum 48px touch targets for mobile accessibility */
 button, input, select, textarea, a.interactive-btn {
   min-height: 48px;
+}
+
+/* Smooth glassmorphic backdrop */
+.glass-nav {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 /* Print styles for Receipt / Invoice PDF generation */
@@ -45,7 +58,7 @@ button, input, select, textarea, a.interactive-btn {
 
   .print-card {
     box-shadow: none !important;
-    border: 1px solid #111827 !important;
+    border: 1px solid #0F766E !important;
     max-width: 100% !important;
     width: 100% !important;
     margin: 0 !important;

@@ -235,20 +235,20 @@ export function PhotoChecklist() {
   return (
     <div className="w-full flex flex-col gap-4 p-4">
       {/* Header */}
-      <div className="border-b pb-3 border-[#1F2933]/10">
+      <div className="border-b pb-3 border-slate-200">
         <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-bold text-[#1F2933] leading-relaxed">
+          <h2 className="text-xl font-bold text-teal-800 leading-relaxed">
             فوٹو چیک لسٹ اور معائنہ
           </h2>
-          <div className="text-xs text-[#1F2933]/60 leading-tight">
+          <div className="text-xs text-slate-500 leading-tight">
             Photo Inspection & Safety Checklist (Gemini Assisted)
           </div>
         </div>
       </div>
 
       {/* MANDATORY SAFETY BANNER (Rule 8) */}
-      <div className="p-4 bg-[#DC2626]/10 border-2 border-[#DC2626] rounded-2xl flex flex-col gap-2.5">
-        <div className="flex items-center gap-2 text-[#DC2626] font-bold">
+      <div className="p-4 bg-rose-50 border border-rose-300 rounded-2xl flex flex-col gap-2.5">
+        <div className="flex items-center gap-2 text-rose-700 font-bold">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             className="w-6 h-6 flex-shrink-0"
@@ -261,22 +261,22 @@ export function PhotoChecklist() {
               clipRule="evenodd"
             />
           </svg>
-          <span className="text-base text-[#DC2626] font-bold leading-relaxed">
+          <span className="text-base text-rose-700 font-bold leading-relaxed">
             ⚠️ لازمی سیفٹی انتباہ / MANDATORY SAFETY CAUTION
           </span>
         </div>
-        <p className="text-xs text-[#1F2933] font-medium leading-relaxed" dir="rtl">
+        <p className="text-xs text-slate-800 font-medium leading-relaxed" dir="rtl">
           مین سوئچ / گیس والو ہمیشہ پہلے بند کریں۔ لائیو وائر (زندہ تار) یا کھلی گیس کو
           ہرگز ہاتھ نہ لگائیں! کسی بھی معائنے سے قبل پاور سپلائی کی تصدیق لازمی ہے۔
         </p>
-        <div className="text-[11px] text-[#1F2933]/70 font-mono leading-tight" dir="ltr">
+        <div className="text-[11px] text-slate-500 font-mono leading-tight" dir="ltr">
           Never handle live wires or unsealed gas valves. Ensure breaker/gas cutoff before inspection.
         </div>
       </div>
 
       {/* Trade Selector */}
       <div className="flex flex-col gap-1.5">
-        <label className="block text-xs font-bold text-[#1F2933] leading-snug">
+        <label className="block text-xs font-bold text-slate-700 leading-snug">
           کام کا شعبہ منتخب کریں / Select Trade:
         </label>
         <div className="grid grid-cols-4 gap-1.5">
@@ -295,10 +295,10 @@ export function PhotoChecklist() {
                 setTrade(t.id);
                 if (imagePreview) generateFallbackChecklist(t.id);
               }}
-              className={`py-3 px-2 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-1.5 min-h-[52px] ${
+              className={`py-3 px-2 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-1 min-h-[52px] transition-all ${
                 trade === t.id
-                  ? "bg-[#1F2933] text-white shadow-md ring-1 ring-[#F5A524]"
-                  : "bg-white text-[#1F2933] border border-[#1F2933]/20 hover:bg-gray-50"
+                  ? "bg-teal-700 text-white shadow-sm ring-1 ring-teal-800"
+                  : "bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50"
               }`}
             >
               <span className="leading-none">{t.label}</span>
@@ -309,7 +309,7 @@ export function PhotoChecklist() {
       </div>
 
       {/* Photo Capture & Upload Box */}
-      <div className="bg-white p-4 rounded-2xl border-2 border-dashed border-[#1F2933]/25 flex flex-col items-center text-center gap-3">
+      <div className="bg-white p-4 rounded-2xl border-2 border-dashed border-teal-600/30 flex flex-col items-center text-center gap-3">
         <input
           type="file"
           ref={fileInputRef}
@@ -322,7 +322,7 @@ export function PhotoChecklist() {
 
         {imagePreview ? (
           <div className="flex flex-col items-center gap-2.5 w-full">
-            <div className="relative w-full max-h-56 overflow-hidden rounded-xl border border-gray-200">
+            <div className="relative w-full max-h-56 overflow-hidden rounded-xl border border-slate-200">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={imagePreview}
@@ -336,66 +336,66 @@ export function PhotoChecklist() {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="text-xs text-[#1F2933] underline font-bold mt-1 py-1"
+              className="text-xs text-teal-700 underline font-bold mt-1 py-1"
             >
               دوسری تصویر لیں / Retake Photo
             </button>
           </div>
         ) : (
           <div className="flex flex-col items-center gap-2.5 py-4">
-            <div className="w-16 h-16 rounded-full bg-[#F5A524]/20 flex items-center justify-center text-2xl text-[#1F2933]">
+            <div className="w-16 h-16 rounded-full bg-teal-50 border border-teal-200/80 flex items-center justify-center text-2xl text-teal-800">
               📸
             </div>
-            <div className="flex flex-col gap-1 items-center">
-              <div className="text-base font-bold text-[#1F2933] leading-relaxed">
+            <div className="flex flex-col gap-0.5 items-center">
+              <div className="text-base font-bold text-slate-900 leading-relaxed">
                 کام یا سامان کی تصویر کھینچیں
               </div>
-              <div className="text-xs text-[#1F2933]/60 max-w-xs leading-relaxed">
+              <div className="text-xs text-slate-500 max-w-xs leading-relaxed">
                 تصویر خودکار طور پر 1024px کینوس پر ری سائز ہوگی اور سیفٹی چیک لسٹ بنے گی
               </div>
             </div>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="mt-2 py-3 px-6 bg-[#F5A524] hover:bg-[#e69816] text-[#1F2933] rounded-xl font-bold flex flex-col items-center justify-center gap-1.5 shadow min-h-[48px]"
+              className="mt-2 py-3 px-6 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-bold flex flex-col items-center justify-center gap-1 shadow-sm min-h-[48px] transition-colors"
             >
               <span className="text-sm leading-relaxed">کیمرہ کھولیں یا فائل منتخب کریں</span>
-              <span className="text-xs leading-tight font-normal">Take Photo / Upload</span>
+              <span className="text-xs leading-tight font-normal text-teal-100">Take Photo / Upload</span>
             </button>
           </div>
         )}
       </div>
 
       {isAnalyzing && (
-        <div className="p-3 bg-amber-50 rounded-xl border border-amber-300 flex items-center justify-center gap-3 animate-pulse">
-          <div className="w-5 h-5 border-2 border-[#F5A524] border-t-transparent rounded-full animate-spin" />
-          <span className="text-xs font-bold text-[#1F2933] leading-relaxed">
+        <div className="p-3 bg-teal-50 rounded-xl border border-teal-200 flex items-center justify-center gap-3 animate-pulse">
+          <div className="w-5 h-5 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
+          <span className="text-xs font-bold text-teal-800 leading-relaxed">
             تصویر کا تجزیہ اور سیفٹی پوائنٹس تیار ہو رہے ہیں...
           </span>
         </div>
       )}
 
       {errorMsg && (
-        <div className="p-3 bg-red-50 text-red-700 rounded-xl text-xs border border-red-200 leading-relaxed">
+        <div className="p-3 bg-rose-50 text-rose-700 rounded-xl text-xs border border-rose-200 leading-relaxed">
           {errorMsg}
         </div>
       )}
 
       {/* Generated Checklist */}
       {checklist.length > 0 && (
-        <div className="bg-white p-4 rounded-2xl border-2 border-[#1F2933]/15 shadow-sm flex flex-col gap-3">
-          <div className="flex justify-between items-center border-b pb-2 border-gray-100">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col gap-3">
+          <div className="flex justify-between items-center border-b pb-2 border-slate-100">
             <div className="flex flex-col gap-0.5">
-              <h3 className="text-base font-bold text-[#1F2933] leading-relaxed">
+              <h3 className="text-base font-bold text-slate-900 leading-relaxed">
                 کام کے بعد تسلی کی چیک لسٹ
               </h3>
-              <div className="text-xs text-gray-500 leading-tight">Quality & Safety Check Items</div>
+              <div className="text-xs text-slate-500 leading-tight">Quality & Safety Check Items</div>
             </div>
             <span
               className={`text-xs font-bold px-2.5 py-1 rounded-full ${
                 completedCount === checklist.length
-                  ? "bg-[#16A34A]/20 text-[#16A34A]"
-                  : "bg-[#F5A524]/20 text-[#1F2933]"
+                  ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                  : "bg-teal-100 text-teal-800 border border-teal-200"
               }`}
             >
               {completedCount} / {checklist.length} تصدیق شدہ
@@ -408,28 +408,28 @@ export function PhotoChecklist() {
                 key={item.id}
                 className={`p-3.5 rounded-xl border flex items-start gap-3 cursor-pointer transition-all min-h-[48px] ${
                   item.checked
-                    ? "bg-[#16A34A]/10 border-[#16A34A]/40"
-                    : "bg-[#FFF8EC]/40 border-gray-200 hover:border-[#F5A524]"
+                    ? "bg-emerald-50/80 border-emerald-300"
+                    : "bg-slate-50 border-slate-200 hover:border-teal-400"
                 }`}
               >
                 <input
                   type="checkbox"
                   checked={item.checked}
                   onChange={() => toggleCheck(item.id)}
-                  className="w-5 h-5 mt-1 rounded text-[#16A34A] focus:ring-[#F5A524] cursor-pointer"
+                  className="w-5 h-5 mt-1 rounded text-teal-700 focus:ring-teal-600 cursor-pointer"
                 />
                 <div className="flex-1">
                   <div
                     className={`text-xs font-bold leading-relaxed ${
-                      item.checked ? "text-[#16A34A] line-through" : "text-[#1F2933]"
+                      item.checked ? "text-emerald-700 line-through" : "text-slate-900"
                     }`}
                   >
                     {item.textUr}
                     {item.required && (
-                      <span className="text-[10px] text-red-500 mr-1">(لازمی)</span>
+                      <span className="text-[10px] text-rose-600 mr-1 font-semibold">(لازمی)</span>
                     )}
                   </div>
-                  <div className="text-[11px] text-gray-500 font-medium mt-1 leading-tight">
+                  <div className="text-[11px] text-slate-500 font-medium mt-0.5 leading-tight">
                     {item.textEn}
                   </div>
                 </div>
@@ -438,7 +438,7 @@ export function PhotoChecklist() {
           </div>
 
           {completedCount === checklist.length && (
-            <div className="p-3.5 bg-[#16A34A]/15 border border-[#16A34A]/30 text-[#16A34A] rounded-xl text-center text-xs font-bold leading-relaxed">
+            <div className="p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-center text-xs font-bold leading-relaxed shadow-sm">
               ✓ تمام سیفٹی اور کوالٹی مراحل مکمل تصدیق ہو چکے ہیں!
             </div>
           )}

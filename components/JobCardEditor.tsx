@@ -78,20 +78,20 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
   };
 
   return (
-    <div className="w-full flex flex-col gap-5 p-4 bg-white rounded-2xl border-2 border-[#1F2933]/15 shadow-md">
+    <div className="w-full flex flex-col gap-5 p-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between border-b pb-3 border-[#1F2933]/10">
+      <div className="flex items-center justify-between border-b pb-3 border-slate-200">
         <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-bold text-[#1F2933] leading-relaxed">
+          <h2 className="text-xl font-bold text-teal-800 leading-relaxed">
             کام کا اندراج اور جانچ
           </h2>
-          <div className="text-xs text-[#1F2933]/70 font-medium leading-tight">
+          <div className="text-xs text-slate-500 font-medium leading-tight">
             Review & Confirm Job Card
           </div>
         </div>
         <div className="flex items-center gap-2">
           {job.confidence === "low" && (
-            <span className="px-2.5 py-1 bg-amber-100 text-amber-800 text-xs font-semibold rounded-md border border-amber-300">
+            <span className="px-2.5 py-1 bg-amber-50 text-amber-800 text-xs font-semibold rounded-md border border-amber-300">
               مشکوک آواز / Low Confidence
             </span>
           )}
@@ -100,11 +100,11 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
 
       {/* Unclear Warning Banner */}
       {job.unclear && job.unclear.length > 0 && (
-        <div className="p-3.5 bg-amber-50 border-2 border-[#F5A524] rounded-xl flex flex-col gap-2 text-xs text-[#1F2933]">
+        <div className="p-3.5 bg-amber-50/80 border border-amber-300 rounded-xl flex flex-col gap-2 text-xs text-amber-950">
           <div className="flex items-center gap-2 font-bold text-amber-900">
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              className="w-5 h-5 text-[#F5A524] flex-shrink-0"
+              className="w-5 h-5 text-amber-600 flex-shrink-0"
               viewBox="0 0 20 20"
               fill="currentColor"
             >
@@ -116,7 +116,7 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
             </svg>
             <span className="text-sm font-bold leading-relaxed">توجہ طلب نکات / Unclear Points</span>
           </div>
-          <ul className="list-disc list-inside space-y-1 text-amber-950 font-medium pr-1 leading-relaxed">
+          <ul className="list-disc list-inside space-y-1 text-amber-900 font-medium pr-1 leading-relaxed">
             {job.unclear.map((item, idx) => (
               <li key={idx}>{item}</li>
             ))}
@@ -128,13 +128,13 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {/* Trade Selector */}
         <div>
-          <label className="block text-xs font-bold text-[#1F2933] mb-1.5 leading-snug">
+          <label className="block text-xs font-bold text-slate-700 mb-1.5 leading-snug">
             شعبہ / Trade
           </label>
           <select
             value={job.trade}
             onChange={(e) => updateField("trade", e.target.value as Trade)}
-            className="w-full p-2.5 bg-[#FFF8EC] border border-[#1F2933]/30 rounded-xl text-sm font-medium focus:ring-2 focus:ring-[#F5A524]"
+            className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-teal-600 focus:bg-white text-slate-800"
           >
             <option value="electrician">⚡ الیکٹریشن (Electrician)</option>
             <option value="plumber">🔧 پلمبر (Plumber)</option>
@@ -145,7 +145,7 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
 
         {/* Customer Name */}
         <div>
-          <label className="block text-xs font-bold text-[#1F2933] mb-1.5 leading-snug">
+          <label className="block text-xs font-bold text-slate-700 mb-1.5 leading-snug">
             گاہک کا نام / Customer Name
           </label>
           <input
@@ -153,13 +153,13 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
             value={job.customer_name || ""}
             onChange={(e) => updateField("customer_name", e.target.value)}
             placeholder="مثال: طارق صاحب"
-            className="w-full p-2.5 bg-[#FFF8EC] border border-[#1F2933]/30 rounded-xl text-sm focus:ring-2 focus:ring-[#F5A524] leading-relaxed"
+            className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-teal-600 focus:bg-white text-slate-900 leading-relaxed"
           />
         </div>
 
         {/* Customer Phone */}
         <div>
-          <label className="block text-xs font-bold text-[#1F2933] mb-1.5 leading-snug">
+          <label className="block text-xs font-bold text-slate-700 mb-1.5 leading-snug">
             فون نمبر / Phone Number
           </label>
           <input
@@ -167,14 +167,14 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
             value={job.customer_phone || ""}
             onChange={(e) => updateField("customer_phone", e.target.value)}
             placeholder="03001234567"
-            className="w-full p-2.5 bg-[#FFF8EC] border border-[#1F2933]/30 rounded-xl text-sm focus:ring-2 focus:ring-[#F5A524] font-mono"
+            className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-teal-600 focus:bg-white text-slate-900 font-mono"
             dir="ltr"
           />
         </div>
 
         {/* Area */}
         <div>
-          <label className="block text-xs font-bold text-[#1F2933] mb-1.5 leading-snug">
+          <label className="block text-xs font-bold text-slate-700 mb-1.5 leading-snug">
             علاقہ / Area (Karachi)
           </label>
           <input
@@ -182,19 +182,19 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
             value={job.area || ""}
             onChange={(e) => updateField("area", e.target.value)}
             placeholder="مثال: گلشن بلاک 5، ڈی ایچ اے، ناظم آباد"
-            className="w-full p-2.5 bg-[#FFF8EC] border border-[#1F2933]/30 rounded-xl text-sm focus:ring-2 focus:ring-[#F5A524] leading-relaxed"
+            className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-teal-600 focus:bg-white text-slate-900 leading-relaxed"
           />
         </div>
       </div>
 
       {/* Items Section */}
       <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between border-b pb-2 border-[#1F2933]/10">
+        <div className="flex items-center justify-between border-b pb-2 border-slate-200">
           <div className="flex flex-col gap-1">
-            <h3 className="text-base font-bold text-[#1F2933] leading-relaxed">
+            <h3 className="text-base font-bold text-teal-800 leading-relaxed">
               کام اور سامان کی تفصیل
             </h3>
-            <div className="text-xs text-[#1F2933]/70 font-medium leading-tight">
+            <div className="text-xs text-slate-500 font-medium leading-tight">
               Labor & Parts Items
             </div>
           </div>
@@ -202,14 +202,14 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
             <button
               type="button"
               onClick={() => addItem("labor")}
-              className="px-3 py-2 text-xs font-bold bg-[#F5A524] text-[#1F2933] rounded-lg hover:bg-[#e09418] min-h-[40px] leading-snug"
+              className="px-3 py-2 text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-lg min-h-[40px] leading-snug shadow-sm transition-colors"
             >
               + مزدوری (Labor)
             </button>
             <button
               type="button"
               onClick={() => addItem("part")}
-              className="px-3 py-2 text-xs font-bold bg-[#1F2933] text-white rounded-lg hover:bg-[#323f4b] min-h-[40px] leading-snug"
+              className="px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white rounded-lg min-h-[40px] leading-snug shadow-sm transition-colors"
             >
               + سامان (Part)
             </button>
@@ -217,7 +217,7 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
         </div>
 
         {job.items.length === 0 ? (
-          <div className="p-4 text-center text-xs text-[#1F2933]/60 bg-gray-50 rounded-xl border border-dashed leading-relaxed">
+          <div className="p-4 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300 leading-relaxed">
             کوئی تفصیل درج نہیں ہے۔ اوپر بٹن سے مزدوری یا سامان شامل کریں۔
           </div>
         ) : (
@@ -227,18 +227,18 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
               return (
                 <div
                   key={idx}
-                  className={`p-3.5 rounded-xl border-2 transition-all ${
+                  className={`p-3.5 rounded-xl border transition-all ${
                     isMissingPrice
-                      ? "border-amber-500 bg-amber-50/70 ring-2 ring-amber-400/20"
-                      : "border-[#1F2933]/20 bg-[#FFF8EC]/60"
+                      ? "border-amber-400 bg-amber-50/60 ring-2 ring-amber-400/20"
+                      : "border-slate-200 bg-slate-50/70"
                   }`}
                 >
                   <div className="flex items-center justify-between mb-2">
                     <span
-                      className={`text-[11px] font-bold px-2.5 py-1 rounded ${
+                      className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
                         item.kind === "labor"
-                          ? "bg-blue-100 text-blue-900 border border-blue-200"
-                          : "bg-purple-100 text-purple-900 border border-purple-200"
+                          ? "bg-teal-100 text-teal-800 border border-teal-200"
+                          : "bg-amber-100 text-amber-900 border border-amber-200"
                       }`}
                     >
                       {item.kind === "labor" ? "مزدوری (Labor)" : "سامان (Part)"}
@@ -246,7 +246,7 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
                     <button
                       type="button"
                       onClick={() => removeItem(idx)}
-                      className="text-red-600 hover:text-red-800 text-xs font-bold px-2 py-1"
+                      className="text-rose-500 hover:text-rose-700 text-xs font-bold px-2 py-1 rounded hover:bg-rose-50 transition-colors"
                       aria-label="حذف کریں"
                     >
                       ✕ حذف
@@ -259,7 +259,7 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
                       <select
                         value={item.rate_card_id || ""}
                         onChange={(e) => handleRateCardSelect(idx, e.target.value)}
-                        className="w-full text-xs p-2 bg-white border border-[#1F2933]/20 rounded-lg text-[#1F2933]"
+                        className="w-full text-xs p-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:ring-1 focus:ring-teal-600"
                       >
                         <option value="">-- ریٹ کارڈ سے منتخب کریں (Select Rate) --</option>
                         {availableRates.map((r) => (
@@ -278,14 +278,14 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
                       value={item.desc}
                       onChange={(e) => handleItemChange(idx, { desc: e.target.value })}
                       placeholder="کام یا سامان کی تفصیل..."
-                      className="w-full p-2.5 text-sm bg-white border border-[#1F2933]/30 rounded-lg focus:ring-1 focus:ring-[#F5A524] leading-relaxed"
+                      className="w-full p-2 text-sm bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-teal-600 leading-relaxed text-slate-900"
                     />
                   </div>
 
                   {/* Qty & Unit Price */}
                   <div className="grid grid-cols-2 gap-2.5 items-center">
                     <div>
-                      <label className="block text-xs font-bold text-[#1F2933]/80 mb-1 leading-snug">
+                      <label className="block text-xs font-bold text-slate-600 mb-1 leading-snug">
                         تعداد / Qty
                       </label>
                       <input
@@ -297,17 +297,17 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
                             qty: Math.max(1, parseInt(e.target.value) || 1),
                           })
                         }
-                        className="w-full p-2 text-sm bg-white border border-[#1F2933]/30 rounded-lg font-bold"
+                        className="w-full p-1.5 text-sm bg-white border border-slate-200 rounded-lg font-bold text-slate-900"
                       />
                     </div>
 
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="block text-xs font-bold text-[#1F2933]/80 leading-snug">
+                        <label className="block text-xs font-bold text-slate-600 leading-snug">
                           فی یونٹ قیمت / Price
                         </label>
                         {isMissingPrice && (
-                          <span className="text-[10px] text-red-600 font-bold animate-pulse">
+                          <span className="text-[10px] text-rose-600 font-bold animate-pulse">
                             قیمت درج کریں!
                           </span>
                         )}
@@ -324,10 +324,10 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
                                 : Math.max(0, parseFloat(e.target.value) || 0),
                           })
                         }
-                        className={`w-full p-2 text-sm rounded-lg font-bold ${
+                        className={`w-full p-1.5 text-sm rounded-lg font-bold font-mono ${
                           isMissingPrice
-                            ? "bg-amber-100 border-2 border-red-500 text-red-700"
-                            : "bg-white border border-[#1F2933]/30 text-[#1F2933]"
+                            ? "bg-amber-50 border-2 border-rose-500 text-rose-700"
+                            : "bg-white border border-slate-200 text-slate-900"
                         }`}
                       />
                     </div>
@@ -340,9 +340,9 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
       </div>
 
       {/* Advance Paid & Notes */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#1F2933]/10">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200">
         <div>
-          <label className="block text-xs font-bold text-[#1F2933] mb-1.5 leading-snug">
+          <label className="block text-xs font-bold text-slate-700 mb-1.5 leading-snug">
             ایڈوانس رقم (وصول شدہ) / Advance Paid
           </label>
           <div className="relative">
@@ -353,16 +353,16 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
               onChange={(e) =>
                 updateField("advance_paid", Math.max(0, parseFloat(e.target.value) || 0))
               }
-              className="w-full p-2.5 bg-[#FFF8EC] border border-[#1F2933]/30 rounded-xl text-sm font-bold text-[#16A34A] focus:ring-2 focus:ring-[#F5A524]"
+              className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-emerald-700 focus:ring-2 focus:ring-teal-600 font-mono"
             />
-            <span className="absolute left-3 top-2.5 text-xs text-[#1F2933]/60 font-semibold">
+            <span className="absolute left-3 top-2.5 text-xs text-slate-400 font-semibold">
               PKR
             </span>
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-[#1F2933] mb-1.5 leading-snug">
+          <label className="block text-xs font-bold text-slate-700 mb-1.5 leading-snug">
             اضافی نوٹس / Notes
           </label>
           <input
@@ -370,14 +370,14 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
             value={job.notes || ""}
             onChange={(e) => updateField("notes", e.target.value)}
             placeholder="مثال: کام چیک کر کے تسلی کر دی ہے"
-            className="w-full p-2.5 bg-[#FFF8EC] border border-[#1F2933]/30 rounded-xl text-sm focus:ring-2 focus:ring-[#F5A524] leading-relaxed"
+            className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-teal-600 leading-relaxed text-slate-900"
           />
         </div>
       </div>
 
       {/* Totals Summary (exclusively via totals()) */}
-      <div className="p-4 bg-[#1F2933] text-white rounded-xl flex flex-col gap-2.5">
-        <div className="flex justify-between items-center text-xs text-white/80">
+      <div className="p-4 bg-teal-900 text-white rounded-xl flex flex-col gap-2.5 shadow-sm">
+        <div className="flex justify-between items-center text-xs text-teal-100">
           <span>کل رقم / Subtotal:</span>
           <span className="font-bold text-sm text-white font-mono">Rs. {subtotal}</span>
         </div>
@@ -385,21 +385,21 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
           <span>وصول شدہ ایڈوانس / Advance:</span>
           <span className="font-bold text-sm font-mono">- Rs. {job.advance_paid}</span>
         </div>
-        <div className="h-px bg-white/20 my-0.5" />
+        <div className="h-px bg-teal-700/50 my-0.5" />
         <div className="flex justify-between items-center text-sm font-bold">
-          <div className="flex flex-col gap-1">
-            <span className="text-base text-[#F5A524] leading-relaxed font-bold">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-base text-amber-300 leading-relaxed font-bold">
               باقی واجب الادا
             </span>
-            <span className="text-xs text-white/70 leading-tight">Net Balance Payable</span>
+            <span className="text-xs text-teal-200 leading-tight">Net Balance Payable</span>
           </div>
-          <span className="text-xl font-black text-[#F5A524] font-mono">
+          <span className="text-xl font-black text-amber-300 font-mono">
             Rs. {balance}
           </span>
         </div>
 
         {missingPrices.length > 0 && (
-          <div className="mt-1 pt-2 border-t border-red-400/30 text-xs text-amber-300 leading-relaxed">
+          <div className="mt-1 pt-2 border-t border-teal-800 text-xs text-amber-300 leading-relaxed">
             ⚠️ توجہ: درج ذیل آئٹمز کی قیمت درج نہیں ہے: {missingPrices.join("، ")}
           </div>
         )}
@@ -410,10 +410,10 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
         <button
           type="button"
           onClick={handleSave}
-          className="flex-1 py-3 px-4 bg-[#F5A524] hover:bg-[#e69816] text-[#1F2933] rounded-xl font-bold flex flex-col items-center justify-center gap-1.5 transition-transform active:scale-98 shadow-md min-h-[48px]"
+          className="flex-1 py-3 px-4 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-bold flex flex-col items-center justify-center gap-1 transition-all active:scale-98 shadow-sm min-h-[48px]"
         >
-          <span className="text-base leading-relaxed">محفوظ کریں اور رسید دیکھیں</span>
-          <span className="text-xs font-normal text-[#1F2933]/80 leading-tight">
+          <span className="text-base leading-relaxed font-bold">محفوظ کریں اور رسید دیکھیں</span>
+          <span className="text-xs font-normal text-white/80 leading-tight">
             Save & Generate Invoice
           </span>
         </button>
@@ -421,10 +421,10 @@ export function JobCardEditor({ initialJob, onSave, onCancel }: JobCardEditorPro
         <button
           type="button"
           onClick={onCancel}
-          className="py-3 px-4 bg-gray-200 hover:bg-gray-300 text-[#1F2933] rounded-xl font-bold flex flex-col items-center justify-center gap-1.5 min-h-[48px]"
+          className="py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex flex-col items-center justify-center gap-1 min-h-[48px] transition-colors"
         >
           <span className="text-sm leading-relaxed">منسوخ کریں</span>
-          <span className="text-xs font-normal text-[#1F2933]/70 leading-tight">Cancel</span>
+          <span className="text-xs font-normal text-slate-500 leading-tight">Cancel</span>
         </button>
       </div>
     </div>
