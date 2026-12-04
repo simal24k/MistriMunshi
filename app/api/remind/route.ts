@@ -25,10 +25,10 @@ export async function POST(req: Request) {
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
-    const model = process.env.MODEL_FAST;
-    if (!apiKey || !model) {
+    const model = process.env.MODEL_FAST || "gemini-3.5-flash-lite";
+    if (!apiKey) {
       return Response.json(
-        { error: "Server configuration missing GEMINI_API_KEY or MODEL_FAST." },
+        { error: "Server configuration missing GEMINI_API_KEY." },
         { status: 500 }
       );
     }

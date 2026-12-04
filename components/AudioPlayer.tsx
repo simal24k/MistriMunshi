@@ -15,15 +15,18 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const { subtotal, balance } = totals(job);
+  const advance = job.advance_paid ?? 0;
   const customer = job.customer_name || "گاہک";
+  const customerHonorific = /صاحب|sahab/i.test(customer)
+    ? `محترم ${customer}`
+    : `محترم ${customer} صاحب`;
 
   const speakText =
-    `محترم ${customer} صاحب، آپ کا کل بل ${subtotal} روپے بنا۔ ` +
-    (job.advance_paid > 0 ? `${job.advance_paid} روپے ایڈوانس وصول ہو چکا ہے۔ ` : "") +
-    (balance > 0
-      ? `بقایا ${balance} روپے واجب الادا ہے۔ `
-      : "ساری رقم ادا ہو چکی ہے۔ ") +
-    "مستری منشی کے ذریعے کام کروانے کا شکریہ۔";
+    `${customerHonorific}، آپ کی کل رقم ${subtotal} روپے ہے، ` +
+    `ایڈوانس ${advance} روپے وصول ہوئے، ` +
+    (job.paid || balance <= 0
+      ? "اور تمام رقم ادا ہو چکی ہے۔ شکریہ۔"
+      : `اور باقی واجب الادا رقم ${balance} روپے ہے۔ شکریہ۔`);
 
   useEffect(() => {
     return () => {
@@ -94,9 +97,8 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
 
     const voices = window.speechSynthesis.getVoices();
     const urduVoice =
-      voices.find((v) => v.lang.includes("ur") || v.lang.includes("PK")) ||
-      voices.find((v) => v.lang.includes("ar")) ||
-      voices[0];
+      voices.find((v) => v.lang.toLowerCase().includes("ur")) ||
+      voices.find((v) => v.lang.toLowerCase().includes("pk"));
 
     if (urduVoice) {
       utterance.voice = urduVoice;
