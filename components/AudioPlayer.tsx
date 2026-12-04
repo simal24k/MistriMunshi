@@ -9,6 +9,29 @@ interface AudioPlayerProps {
   job: JobCard;
 }
 
+const MAX_AUDIO_CACHE_ENTRIES = 20;
+const speakAudioCache = new Map<string, string>();
+
+function getCachedAudio(text: string): string | undefined {
+  const cached = speakAudioCache.get(text);
+  if (!cached) return undefined;
+  speakAudioCache.delete(text);
+  speakAudioCache.set(text, cached);
+  return cached;
+}
+
+function setCachedAudio(text: string, dataUrl: string): void {
+  if (speakAudioCache.has(text)) {
+    speakAudioCache.delete(text);
+  } else if (speakAudioCache.size >= MAX_AUDIO_CACHE_ENTRIES) {
+    const oldestKey = speakAudioCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      speakAudioCache.delete(oldestKey);
+    }
+  }
+  speakAudioCache.set(text, dataUrl);
+}
+
 export function AudioPlayer({ job }: AudioPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -28,26 +51,61 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
       ? "اور تمام رقم ادا ہو چکی ہے۔ شکریہ۔"
       : `اور باقی واجب الادا رقم ${balance} روپے ہے۔ شکریہ۔`);
 
+  const stopPlayback = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    if (audioRef.current) {
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current.src = "";
+      audioRef.current = null;
+    }
+  };
+
   useEffect(() => {
     return () => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
+      stopPlayback();
     };
   }, []);
 
-  const handleSpeak = async () => {
-    if (isPlaying) {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-      if (audioRef.current) {
-        audioRef.current.pause();
+  const playAudioUrl = async (audioUrl: string) => {
+    stopPlayback();
+    const audio = new Audio(audioUrl);
+    audioRef.current = audio;
+    audio.onended = () => {
+      if (audioRef.current === audio) {
+        audioRef.current = null;
       }
       setIsPlaying(false);
+    };
+    audio.onerror = () => {
+      if (audioRef.current === audio) {
+        audioRef.current = null;
+      }
+      fallbackBrowserSpeech();
+    };
+    await audio.play();
+    setIsPlaying(true);
+  };
+
+  const handleSpeak = async () => {
+    if (isPlaying) {
+      stopPlayback();
+      setIsPlaying(false);
+      return;
+    }
+
+    const cachedAudioUrl = getCachedAudio(speakText);
+    if (cachedAudioUrl) {
+      try {
+        await playAudioUrl(cachedAudioUrl);
+      } catch (err) {
+        console.warn("Cached audio playback failed, using browser speechSynthesis fallback:", err);
+        fallbackBrowserSpeech();
+      }
       return;
     }
 
@@ -64,13 +122,9 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
         const data = await res.json();
         if (data.audioBase64) {
           const mime = data.mimeType || "audio/wav";
-          const audio = new Audio(`data:${mime};base64,${data.audioBase64}`);
-          audioRef.current = audio;
-          audio.onended = () => setIsPlaying(false);
-          audio.onerror = () => fallbackBrowserSpeech();
-          await audio.play();
-          setIsPlaying(true);
-          setIsLoading(false);
+          const dataUrl = `data:${mime};base64,${data.audioBase64}`;
+          setCachedAudio(speakText, dataUrl);
+          await playAudioUrl(dataUrl);
           return;
         }
       }
