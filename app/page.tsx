@@ -254,9 +254,25 @@ export default function Home() {
           <div className="flex flex-col gap-4">
             {!editingJob ? (
               <>
-                {/* FLOATING HERO LEDGER CARD (Obsidian/Emerald Depth) */}
-                <div className="hero-emerald-card text-white rounded-3xl p-5 relative overflow-hidden flex flex-col justify-between min-h-[175px]">
-                  {/* Subtle background glow circle */}
+                {/* GREETING & STATUS ROW (Matching Reference Image 1) */}
+                <div className="flex items-center justify-between px-1 text-slate-800">
+                  <div className="flex flex-col text-right">
+                    <span className="text-[11px] text-slate-400 font-medium leading-tight">
+                      خوش آمدید Welcome back
+                    </span>
+                    <span className="text-sm font-bold text-slate-800 leading-tight">
+                      استاد جی Ustad Ji
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-emerald-200/60 shadow-2xs">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span>آن لائن Active</span>
+                  </div>
+                </div>
+
+                {/* FLOATING HERO LEDGER CARD (Obsidian/Emerald Depth matching Reference Images 1, 2 & 3) */}
+                <div className="hero-emerald-card text-white rounded-3xl p-5 relative overflow-hidden flex flex-col justify-between min-h-[185px]">
+                  {/* Subtle background glow circles */}
                   <div className="absolute -top-12 -left-12 w-44 h-44 rounded-full bg-teal-400/10 blur-2xl pointer-events-none" />
                   <div className="absolute -bottom-12 -right-12 w-44 h-44 rounded-full bg-emerald-500/15 blur-2xl pointer-events-none" />
 
@@ -284,6 +300,9 @@ export default function Home() {
                       <span className="text-sm font-bold text-emerald-300">Rs.</span>
                       <span>{totalUdhar.toLocaleString()}</span>
                     </div>
+                    <span className="text-[10px] font-mono text-emerald-200/70 tracking-widest mt-1">
+                      •••• 7860  کراچی ایڈیشن
+                    </span>
                   </div>
 
                   {/* Card Footer Row */}
@@ -292,6 +311,14 @@ export default function Home() {
                       <span className="w-2 h-2 rounded-full bg-amber-400" />
                       <span>{unpaidJobs.length} بل غیر ادا شدہ</span>
                     </div>
+
+                    {/* Pagination dots (matching Reference Image 1) */}
+                    <div className="flex items-center gap-1 opacity-60">
+                      <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-white/40" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-white/40" />
+                    </div>
+
                     <button
                       type="button"
                       onClick={() => setActiveTab("udhar")}
@@ -372,6 +399,19 @@ export default function Home() {
                     </div>
 
                     <div className="flex items-center gap-2 overflow-x-auto pb-1.5 scrollbar-none">
+                      {/* Dashed Add Customer Button matching Reference Image 2 */}
+                      <button
+                        type="button"
+                        onClick={() => setIsAssistantModalOpen(true)}
+                        className="border-2 border-dashed border-teal-600/40 hover:border-teal-600 bg-teal-50/40 hover:bg-teal-50 rounded-2xl p-2.5 min-w-[85px] flex flex-col items-center justify-center gap-1 shrink-0 transition-all active:scale-95 text-center group"
+                      >
+                        <div className="w-10 h-10 rounded-full border border-teal-600/40 group-hover:bg-teal-700 group-hover:text-white text-teal-700 flex items-center justify-center font-bold text-sm transition-colors">
+                          <Plus className="w-4 h-4" />
+                        </div>
+                        <span className="text-[11px] font-bold text-teal-800 leading-tight">نیا گاہک</span>
+                        <span className="text-[9px] text-teal-600 font-medium leading-none">+ Add</span>
+                      </button>
+
                       {unpaidJobs.slice(0, 5).map((job) => {
                         const { balance } = totals(job);
                         const initials = getInitials(job.customer_name);
