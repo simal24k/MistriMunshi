@@ -55,10 +55,10 @@ export default function Home() {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-6 gap-3 min-h-screen">
         <div className="w-10 h-10 border-4 border-[#F5A524] border-t-transparent rounded-full animate-spin" />
-        <div className="font-nastaliq text-lg font-bold text-[#1F2933]">
+        <div className="text-lg font-bold text-[#1F2933] leading-relaxed">
           مستری منشی لوڈ ہو رہا ہے...
         </div>
-        <div className="text-xs text-[#1F2933]/60">Loading Karachi Tech Ledger...</div>
+        <div className="text-xs text-[#1F2933]/60 leading-tight">Loading Karachi Tech Ledger...</div>
       </div>
     );
   }
@@ -66,23 +66,24 @@ export default function Home() {
   return (
     <div className="flex-1 flex flex-col min-h-screen pb-24 relative bg-[#FFF8EC]">
       {/* Top Application Header */}
-      <header className="sticky top-0 z-30 bg-[#1F2933] text-white px-4 py-3 shadow-md flex items-center justify-between no-print">
-        <div className="flex items-center gap-2">
+      <header className="sticky top-0 z-30 bg-[#1F2933] text-white px-4 py-2.5 shadow-md flex items-center justify-between no-print">
+        <div className="flex items-center gap-2.5">
           <div className="w-10 h-10 rounded-xl bg-[#F5A524] flex items-center justify-center text-[#1F2933] font-black text-xl shadow">
             م
           </div>
-          <div>
-            <h1 className="font-nastaliq text-xl font-bold leading-tight text-[#F5A524]">
+          <div className="flex flex-col">
+            {/* Main brand title: Noto_Nastaliq_Urdu with leading-[2.3] py-1 */}
+            <h1 className="font-nastaliq text-2xl font-bold leading-[2.3] py-1 text-[#F5A524]">
               مستری منشی
             </h1>
-            <div className="text-[10px] text-white/70 font-semibold tracking-wider">
+            <div className="text-[10px] text-white/70 font-semibold tracking-wider leading-tight">
               MISTRI MUNSHI • KARACHI
             </div>
           </div>
         </div>
 
         {/* Quick Trade Badge */}
-        <div className="flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-full text-xs font-semibold">
+        <div className="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-full text-xs font-semibold">
           <span className="text-sm">
             {activeTrade === "electrician"
               ? "⚡"
@@ -92,7 +93,7 @@ export default function Home() {
               ? "❄️"
               : "🔨"}
           </span>
-          <span className="text-white/90">
+          <span className="text-white/90 leading-snug">
             {activeTrade === "electrician"
               ? "برقی"
               : activeTrade === "plumber"
@@ -112,8 +113,8 @@ export default function Home() {
             {!editingJob ? (
               <>
                 {/* Trade Selector Tabs */}
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-bold text-[#1F2933]">
+                <div className="flex flex-col gap-2">
+                  <span className="text-xs font-bold text-[#1F2933] leading-snug">
                     آپ کا شعبہ / Select Your Trade:
                   </span>
                   <div className="grid grid-cols-4 gap-1.5">
@@ -129,15 +130,15 @@ export default function Home() {
                         key={t.id}
                         type="button"
                         onClick={() => setActiveTrade(t.id)}
-                        className={`p-2 rounded-xl text-xs font-bold flex flex-col items-center justify-center transition-all min-h-[48px] ${
+                        className={`py-3 px-2 rounded-xl font-bold flex flex-col items-center justify-center gap-1.5 transition-all min-h-[52px] ${
                           activeTrade === t.id
                             ? "bg-[#1F2933] text-white shadow-md ring-2 ring-[#F5A524]"
                             : "bg-white text-[#1F2933] border border-[#1F2933]/15 hover:bg-[#FFF8EC]"
                         }`}
                       >
                         <span className="text-lg">{t.icon}</span>
-                        <span className="font-nastaliq text-xs leading-none">{t.ur}</span>
-                        <span className="text-[9px] opacity-75">{t.en}</span>
+                        <span className="text-xs font-bold leading-relaxed">{t.ur}</span>
+                        <span className="text-[10px] opacity-75 font-normal leading-tight">{t.en}</span>
                       </button>
                     ))}
                   </div>
@@ -147,8 +148,8 @@ export default function Home() {
                 <RecordButton trade={activeTrade} onParsed={handleParsed} />
 
                 {/* Quick Helper Banner */}
-                <div className="p-3 bg-amber-500/10 border border-[#F5A524]/30 rounded-xl text-xs text-[#1F2933] flex items-start gap-2">
-                  <span className="text-base">💡</span>
+                <div className="p-3.5 bg-amber-500/10 border border-[#F5A524]/30 rounded-xl text-xs text-[#1F2933] flex items-start gap-2.5 leading-relaxed">
+                  <span className="text-base mt-0.5">💡</span>
                   <div>
                     <span className="font-bold">رہنمائی: </span>
                     مائیک کا بٹن دبا کر بولیں، جیسے: &quot;فین انسٹال کیا 800 روپے اور 2 سوئچ لگائے&quot;۔
@@ -173,7 +174,7 @@ export default function Home() {
             {jobs.length > 0 && (
               <div className="flex flex-col gap-1.5 no-print">
                 <div className="flex justify-between items-center">
-                  <label className="text-xs font-bold text-[#1F2933]">
+                  <label className="text-xs font-bold text-[#1F2933] leading-snug">
                     رسید منتخب کریں / Select Invoice:
                   </label>
                   <button
@@ -182,7 +183,7 @@ export default function Home() {
                       setEditingJob(null);
                       setActiveTab("new-job");
                     }}
-                    className="text-xs font-bold text-[#1F2933] hover:text-[#F5A524] underline"
+                    className="text-xs font-bold text-[#1F2933] hover:text-[#F5A524] underline py-1"
                   >
                     + نیا بل بنائیں (New)
                   </button>
@@ -220,26 +221,26 @@ export default function Home() {
                       setEditingJob(selectedJob);
                       setActiveTab("new-job");
                     }}
-                    className="flex-1 py-2.5 px-4 bg-white border border-[#1F2933]/30 hover:bg-gray-50 text-[#1F2933] rounded-xl text-xs font-bold flex flex-col items-center justify-center min-h-[48px]"
+                    className="flex-1 py-3 px-4 bg-white border border-[#1F2933]/30 hover:bg-gray-50 text-[#1F2933] rounded-xl font-bold flex flex-col items-center justify-center gap-1.5 min-h-[48px]"
                   >
-                    <span className="font-nastaliq text-xs">اس بل میں ترمیم کریں</span>
-                    <span className="text-[9px] text-[#1F2933]/60">Edit This Job</span>
+                    <span className="text-xs leading-relaxed font-bold">اس بل میں ترمیم کریں</span>
+                    <span className="text-[10px] text-[#1F2933]/70 leading-tight font-normal">Edit This Job</span>
                   </button>
                 </div>
               </div>
             ) : (
               <div className="p-8 text-center bg-white rounded-2xl border-2 border-dashed border-gray-300 flex flex-col items-center gap-3">
                 <span className="text-4xl">📄</span>
-                <div className="font-nastaliq text-lg font-bold text-[#1F2933]">
+                <div className="text-lg font-bold text-[#1F2933] leading-relaxed">
                   کوئی رسید موجود نہیں ہے
                 </div>
-                <div className="text-xs text-[#1F2933]/60">
+                <div className="text-xs text-[#1F2933]/60 leading-relaxed">
                   نیا کام درج کرنے کیلئے &quot;نیا کام&quot; ٹیب کا انتخاب کریں۔
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab("new-job")}
-                  className="mt-2 py-2.5 px-5 bg-[#F5A524] text-[#1F2933] font-bold rounded-xl text-xs min-h-[48px] flex items-center justify-center"
+                  className="mt-2 py-3 px-5 bg-[#F5A524] text-[#1F2933] font-bold rounded-xl text-xs min-h-[48px] flex items-center justify-center leading-snug"
                 >
                   + نیا بل بنائیں (New Job)
                 </button>
@@ -260,9 +261,9 @@ export default function Home() {
         {activeTab === "photo" && <PhotoChecklist />}
       </main>
 
-      {/* CLEAN BOTTOM MOBILE NAVIGATION BAR (Rule 10: >=48px tap targets, high contrast) */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-[#1F2933] text-white border-t-2 border-[#F5A524]/30 shadow-2xl no-print">
-        <div className="w-full max-w-md mx-auto grid grid-cols-5 px-1 py-1">
+      {/* BOTTOM NAVIGATION BAR: py-2.5, Noto_Naskh_Arabic at text-sm leading-snug, mt-1 text-[11px] leading-none, >=48px tap targets */}
+      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-[#1F2933] text-white border-t-2 border-[#F5A524]/30 shadow-2xl no-print py-2.5">
+        <div className="w-full max-w-md mx-auto grid grid-cols-5 px-1.5">
           {/* Tab 1: New Job */}
           <button
             type="button"
@@ -270,75 +271,75 @@ export default function Home() {
               setEditingJob(null);
               setActiveTab("new-job");
             }}
-            className={`flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all min-h-[48px] ${
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl transition-all min-h-[48px] ${
               activeTab === "new-job"
-                ? "bg-[#F5A524] text-[#1F2933] font-bold shadow-md scale-102"
+                ? "bg-[#F5A524] text-[#1F2933] font-bold shadow-md"
                 : "text-white/80 hover:text-white hover:bg-white/5"
             }`}
           >
-            <span className="text-lg">🎙️</span>
-            <span className="font-nastaliq text-xs leading-none mt-0.5">نیا کام</span>
-            <span className="text-[8px] opacity-80 leading-tight">New Job</span>
+            <span className="text-base leading-none">🎙️</span>
+            <span className="text-sm leading-snug font-bold">نیا کام</span>
+            <span className="mt-1 text-[11px] leading-none font-normal opacity-85">New Job</span>
           </button>
 
           {/* Tab 2: Invoices */}
           <button
             type="button"
             onClick={() => setActiveTab("invoices")}
-            className={`flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all min-h-[48px] ${
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl transition-all min-h-[48px] ${
               activeTab === "invoices"
-                ? "bg-[#F5A524] text-[#1F2933] font-bold shadow-md scale-102"
+                ? "bg-[#F5A524] text-[#1F2933] font-bold shadow-md"
                 : "text-white/80 hover:text-white hover:bg-white/5"
             }`}
           >
-            <span className="text-lg">📋</span>
-            <span className="font-nastaliq text-xs leading-none mt-0.5">رسیدیں</span>
-            <span className="text-[8px] opacity-80 leading-tight">Invoices</span>
+            <span className="text-base leading-none">📋</span>
+            <span className="text-sm leading-snug font-bold">رسیدیں</span>
+            <span className="mt-1 text-[11px] leading-none font-normal opacity-85">Invoices</span>
           </button>
 
           {/* Tab 3: Udhar */}
           <button
             type="button"
             onClick={() => setActiveTab("udhar")}
-            className={`flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all min-h-[48px] ${
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl transition-all min-h-[48px] ${
               activeTab === "udhar"
-                ? "bg-[#F5A524] text-[#1F2933] font-bold shadow-md scale-102"
+                ? "bg-[#F5A524] text-[#1F2933] font-bold shadow-md"
                 : "text-white/80 hover:text-white hover:bg-white/5"
             }`}
           >
-            <span className="text-lg">💰</span>
-            <span className="font-nastaliq text-xs leading-none mt-0.5">ادھار</span>
-            <span className="text-[8px] opacity-80 leading-tight">Udhar</span>
+            <span className="text-base leading-none">💰</span>
+            <span className="text-sm leading-snug font-bold">ادھار</span>
+            <span className="mt-1 text-[11px] leading-none font-normal opacity-85">Udhar</span>
           </button>
 
           {/* Tab 4: Rates */}
           <button
             type="button"
             onClick={() => setActiveTab("rates")}
-            className={`flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all min-h-[48px] ${
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl transition-all min-h-[48px] ${
               activeTab === "rates"
-                ? "bg-[#F5A524] text-[#1F2933] font-bold shadow-md scale-102"
+                ? "bg-[#F5A524] text-[#1F2933] font-bold shadow-md"
                 : "text-white/80 hover:text-white hover:bg-white/5"
             }`}
           >
-            <span className="text-lg">🏷️</span>
-            <span className="font-nastaliq text-xs leading-none mt-0.5">ریٹ کارڈ</span>
-            <span className="text-[8px] opacity-80 leading-tight">Rates</span>
+            <span className="text-base leading-none">🏷️</span>
+            <span className="text-sm leading-snug font-bold">ریٹ کارڈ</span>
+            <span className="mt-1 text-[11px] leading-none font-normal opacity-85">Rates</span>
           </button>
 
           {/* Tab 5: Photo */}
           <button
             type="button"
             onClick={() => setActiveTab("photo")}
-            className={`flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all min-h-[48px] ${
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl transition-all min-h-[48px] ${
               activeTab === "photo"
-                ? "bg-[#F5A524] text-[#1F2933] font-bold shadow-md scale-102"
+                ? "bg-[#F5A524] text-[#1F2933] font-bold shadow-md"
                 : "text-white/80 hover:text-white hover:bg-white/5"
             }`}
           >
-            <span className="text-lg">📸</span>
-            <span className="font-nastaliq text-xs leading-none mt-0.5">فوٹو چیک</span>
-            <span className="text-[8px] opacity-80 leading-tight">Photo</span>
+            <span className="text-base leading-none">📸</span>
+            <span className="text-sm leading-snug font-bold">فوٹو چیک</span>
+            <span className="mt-1 text-[11px] leading-none font-normal opacity-85">Photo</span>
           </button>
         </div>
       </nav>

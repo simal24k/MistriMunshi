@@ -17,7 +17,8 @@
     background-color: var(--cream);
   }
 
-  h1, h2, h3, .font-nastaliq {
+  /* Reserved exclusively for Brand Header and Main Receipt Title */
+  .font-nastaliq {
     font-family: var(--font-nastaliq);
   }
 }

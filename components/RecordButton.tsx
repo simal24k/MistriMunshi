@@ -198,7 +198,7 @@ export function RecordButton({ trade, onParsed }: RecordButtonProps) {
         {
           desc: config.partDesc,
           qty: 1,
-          unit_price: null, // Prompt rule: test missing price highlight
+          unit_price: null,
           kind: "part",
           rate_card_id: null,
         },
@@ -215,22 +215,22 @@ export function RecordButton({ trade, onParsed }: RecordButtonProps) {
 
   return (
     <div className="w-full flex flex-col items-center gap-5 p-4 bg-[#FFF8EC] rounded-2xl border-2 border-[#1F2933]/15 shadow-sm">
-      {/* Audio recording area */}
-      <div className="flex flex-col items-center text-center gap-2 w-full">
-        <div className="text-lg font-bold font-nastaliq text-[#1F2933]">
+      {/* Audio recording area with clean bilingual stack */}
+      <div className="flex flex-col items-center justify-center gap-1.5 text-center w-full">
+        <h2 className="text-lg font-bold text-[#1F2933] leading-relaxed">
           کام کی تفصیل بولیں
-        </div>
-        <div className="text-xs text-[#1F2933]/70 font-medium">
+        </h2>
+        <span className="text-xs text-[#1F2933]/70 font-medium leading-tight">
           Speak Job Details (Urdu / Roman Urdu)
-        </div>
+        </span>
 
         {/* Big recording button - min 48px tap target */}
-        <div className="my-3 flex flex-col items-center">
+        <div className="my-3 flex flex-col items-center justify-center gap-1.5">
           <button
             type="button"
             onClick={isRecording ? stopRecording : startRecording}
             disabled={isLoading}
-            className={`w-24 h-24 rounded-full flex flex-col items-center justify-center transition-all shadow-lg active:scale-95 ${
+            className={`w-24 h-24 rounded-full flex flex-col items-center justify-center gap-1 transition-all shadow-lg active:scale-95 ${
               isRecording
                 ? "bg-[#DC2626] text-white ring-8 ring-[#DC2626]/30 animate-pulse"
                 : "bg-[#F5A524] text-[#1F2933] hover:bg-[#e69816] ring-4 ring-[#F5A524]/20"
@@ -240,7 +240,7 @@ export function RecordButton({ trade, onParsed }: RecordButtonProps) {
             {isRecording ? (
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                className="w-10 h-10"
+                className="w-9 h-9"
                 viewBox="0 0 24 24"
                 fill="currentColor"
               >
@@ -249,7 +249,7 @@ export function RecordButton({ trade, onParsed }: RecordButtonProps) {
             ) : (
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                className="w-10 h-10"
+                className="w-9 h-9"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -262,7 +262,7 @@ export function RecordButton({ trade, onParsed }: RecordButtonProps) {
                 />
               </svg>
             )}
-            <span className="text-[11px] font-bold mt-1">
+            <span className="text-[11px] font-bold leading-tight">
               {isRecording ? `${30 - recordSeconds}s` : "بولیں / Mic"}
             </span>
           </button>
@@ -270,7 +270,7 @@ export function RecordButton({ trade, onParsed }: RecordButtonProps) {
           {isRecording && (
             <div className="mt-2 text-sm font-semibold text-[#DC2626] flex items-center gap-2">
               <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#DC2626] animate-ping" />
-              <span>ریکارڈنگ جاری ہے (زیادہ سے زیادہ 30 سیکنڈ)</span>
+              <span className="leading-relaxed">ریکارڈنگ جاری ہے (زیادہ سے زیادہ 30 سیکنڈ)</span>
             </div>
           )}
         </div>
@@ -279,45 +279,45 @@ export function RecordButton({ trade, onParsed }: RecordButtonProps) {
       {isLoading && (
         <div className="flex items-center justify-center gap-3 p-3 bg-[#F5A524]/15 rounded-xl border border-[#F5A524]/40 w-full animate-pulse">
           <div className="w-5 h-5 border-3 border-[#F5A524] border-t-transparent rounded-full animate-spin" />
-          <div className="text-sm font-medium text-[#1F2933]">
-            <span>کام کی تفصیل سمجھی جا رہی ہے...</span>
-            <span className="block text-xs text-[#1F2933]/70">Parsing job via Gemini AI...</span>
+          <div className="flex flex-col items-center justify-center gap-1 text-sm font-medium text-[#1F2933]">
+            <span className="leading-relaxed">کام کی تفصیل سمجھی جا رہی ہے...</span>
+            <span className="text-xs text-[#1F2933]/70 leading-tight">Parsing job via Gemini AI...</span>
           </div>
         </div>
       )}
 
       {errorMsg && (
-        <div className="p-3 bg-[#DC2626]/10 border border-[#DC2626]/30 text-[#DC2626] rounded-xl text-xs w-full text-center">
+        <div className="p-3 bg-[#DC2626]/10 border border-[#DC2626]/30 text-[#DC2626] rounded-xl text-xs w-full text-center leading-relaxed">
           {errorMsg}
         </div>
       )}
 
-      {/* Divider */}
+      {/* Divider with bilingual label */}
       <div className="flex items-center gap-3 w-full my-1">
         <div className="h-px bg-[#1F2933]/15 flex-1" />
-        <span className="text-xs text-[#1F2933]/60 font-semibold px-2">
+        <span className="text-xs text-[#1F2933]/70 font-semibold px-2 leading-relaxed">
           یا لکھ کر درج کریں / Or Type
         </span>
         <div className="h-px bg-[#1F2933]/15 flex-1" />
       </div>
 
       {/* Text fallback input */}
-      <form onSubmit={handleTextSubmit} className="w-full flex flex-col gap-2">
+      <form onSubmit={handleTextSubmit} className="w-full flex flex-col gap-3">
         <textarea
           rows={2}
           value={textInput}
           onChange={(e) => setTextInput(e.target.value)}
           placeholder="مثال: طارق صاحب، پنکھا لگایا 800 روپے اور سوئچ کا سامان 2 عدد..."
-          className="w-full p-3 text-sm bg-white border-2 border-[#1F2933]/20 rounded-xl focus:outline-none focus:border-[#F5A524] text-[#1F2933] placeholder:text-[#1F2933]/40"
+          className="w-full p-3 text-sm bg-white border-2 border-[#1F2933]/20 rounded-xl focus:outline-none focus:border-[#F5A524] text-[#1F2933] placeholder:text-[#1F2933]/40 leading-relaxed"
           dir="rtl"
         />
         <button
           type="submit"
           disabled={!textInput.trim() || isLoading}
-          className="w-full py-3 px-4 bg-[#1F2933] hover:bg-[#2d3a47] text-white rounded-xl font-bold flex flex-col items-center justify-center transition-colors disabled:opacity-40 min-h-[48px]"
+          className="w-full py-3 px-4 bg-[#1F2933] hover:bg-[#2d3a47] text-white rounded-xl font-bold flex flex-col items-center justify-center gap-1.5 transition-colors disabled:opacity-40 min-h-[48px]"
         >
-          <span className="font-nastaliq text-base">کھاتہ بنائیں</span>
-          <span className="text-[11px] font-normal text-white/80">Generate Job Card</span>
+          <span className="text-base leading-relaxed">کھاتہ بنائیں</span>
+          <span className="text-xs text-white/80 leading-tight font-normal">Generate Job Card</span>
         </button>
       </form>
     </div>

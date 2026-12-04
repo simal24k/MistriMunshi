@@ -47,17 +47,18 @@ export const InvoiceCard = forwardRef<HTMLDivElement, InvoiceCardProps>(
         <div className="flex justify-between items-start border-b-2 border-[#1F2933]/15 pb-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-2xl">{tradeInfo.icon}</span>
-              <div>
-                <h1 className="text-2xl font-bold font-nastaliq text-[#1F2933] leading-tight">
+              <span className="text-2xl mt-1">{tradeInfo.icon}</span>
+              <div className="flex flex-col gap-1">
+                {/* Main receipt title: Noto_Nastaliq_Urdu with leading-[2.3] py-1 */}
+                <h1 className="text-2xl font-bold font-nastaliq text-[#1F2933] leading-[2.3] py-1">
                   مستری منشی رسید
                 </h1>
-                <div className="text-[11px] font-semibold text-[#1F2933]/60 tracking-wider">
+                <div className="text-[11px] font-semibold text-[#1F2933]/60 tracking-wider leading-tight">
                   MISTRI MUNSHI RECEIPT
                 </div>
               </div>
             </div>
-            <div className="mt-1 text-xs text-[#1F2933]/80 font-medium">
+            <div className="mt-2 text-xs text-[#1F2933]/80 font-medium leading-relaxed">
               {tradeInfo.ur} • {tradeInfo.en}
             </div>
           </div>
@@ -67,9 +68,9 @@ export const InvoiceCard = forwardRef<HTMLDivElement, InvoiceCardProps>(
               #{job.id || "JOB-NEW"}
             </div>
             <div className="text-[11px] text-[#1F2933]/70">{formatDate(job.created)}</div>
-            <div className="mt-1">
+            <div className="mt-1.5">
               <span
-                className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
+                className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
                   isPaid
                     ? "bg-[#16A34A]/15 text-[#16A34A] border border-[#16A34A]/30"
                     : "bg-[#DC2626]/15 text-[#DC2626] border border-[#DC2626]/30"
@@ -82,23 +83,23 @@ export const InvoiceCard = forwardRef<HTMLDivElement, InvoiceCardProps>(
         </div>
 
         {/* Customer Information */}
-        <div className="bg-[#FFF8EC] p-3 rounded-xl border border-[#1F2933]/10 text-xs">
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <span className="text-[#1F2933]/60 block text-[10px]">گاہک کا نام / Customer:</span>
-              <span className="font-bold text-sm text-[#1F2933]">
+        <div className="bg-[#FFF8EC] p-3.5 rounded-xl border border-[#1F2933]/10 text-xs">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1">
+              <span className="text-[#1F2933]/70 text-[11px] leading-snug">گاہک کا نام / Customer:</span>
+              <span className="font-bold text-sm text-[#1F2933] leading-snug">
                 {job.customer_name || "معزز گاہک / Valued Customer"}
               </span>
             </div>
-            <div>
-              <span className="text-[#1F2933]/60 block text-[10px]">فون نمبر / Phone:</span>
-              <span className="font-mono font-bold text-[#1F2933]" dir="ltr">
+            <div className="flex flex-col gap-1">
+              <span className="text-[#1F2933]/70 text-[11px] leading-snug">فون نمبر / Phone:</span>
+              <span className="font-mono font-bold text-[#1F2933] text-sm leading-snug" dir="ltr">
                 {job.customer_phone || "—"}
               </span>
             </div>
-            <div className="col-span-2 pt-1 border-t border-[#1F2933]/5">
-              <span className="text-[#1F2933]/60 block text-[10px]">پتہ / علاقہ / Area:</span>
-              <span className="font-medium text-[#1F2933]">
+            <div className="col-span-2 pt-2 border-t border-[#1F2933]/5 flex flex-col gap-1">
+              <span className="text-[#1F2933]/70 text-[11px] leading-snug">پتہ / علاقہ / Area:</span>
+              <span className="font-medium text-[#1F2933] leading-relaxed">
                 {job.area ? `${job.area}، کراچی` : "کراچی (Karachi)"}
               </span>
             </div>
@@ -110,10 +111,10 @@ export const InvoiceCard = forwardRef<HTMLDivElement, InvoiceCardProps>(
           <table className="w-full text-xs text-right border-collapse">
             <thead>
               <tr className="border-b-2 border-[#1F2933]/20 text-[#1F2933]/70">
-                <th className="py-2 pr-1 font-bold">تفصیل / Item</th>
-                <th className="py-2 text-center font-bold">تعداد / Qty</th>
-                <th className="py-2 text-left font-bold">ریٹ / Rate</th>
-                <th className="py-2 text-left pl-1 font-bold">رقم / Amount</th>
+                <th className="py-2.5 pr-1 font-bold leading-snug">تفصیل / Item</th>
+                <th className="py-2.5 text-center font-bold leading-snug">تعداد / Qty</th>
+                <th className="py-2.5 text-left font-bold leading-snug">ریٹ / Rate</th>
+                <th className="py-2.5 text-left pl-1 font-bold leading-snug">رقم / Amount</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#1F2933]/10">
@@ -122,8 +123,8 @@ export const InvoiceCard = forwardRef<HTMLDivElement, InvoiceCardProps>(
                 return (
                   <tr key={idx} className="hover:bg-[#FFF8EC]/30">
                     <td className="py-2.5 pr-1">
-                      <div className="font-medium text-[#1F2933]">{item.desc}</div>
-                      <span className="inline-block text-[9px] px-1.5 py-0.2 rounded bg-gray-100 text-gray-700">
+                      <div className="font-medium text-[#1F2933] leading-relaxed">{item.desc}</div>
+                      <span className="inline-block text-[10px] px-2 py-0.5 mt-0.5 rounded bg-gray-100 text-gray-700 leading-tight">
                         {item.kind === "labor" ? "مزدوری / Labor" : "سامان / Part"}
                       </span>
                     </td>
@@ -142,7 +143,7 @@ export const InvoiceCard = forwardRef<HTMLDivElement, InvoiceCardProps>(
         </div>
 
         {/* Financial Summary (totals() from lib/totals.ts) */}
-        <div className="mt-2 p-3.5 bg-[#1F2933] text-white rounded-xl flex flex-col gap-2">
+        <div className="mt-2 p-4 bg-[#1F2933] text-white rounded-xl flex flex-col gap-2.5">
           <div className="flex justify-between items-center text-xs text-white/80">
             <span>کل مزدوری و سامان / Subtotal:</span>
             <span className="font-mono font-bold text-sm text-white">Rs. {subtotal}</span>
@@ -158,11 +159,11 @@ export const InvoiceCard = forwardRef<HTMLDivElement, InvoiceCardProps>(
           <div className="h-px bg-white/20 my-0.5" />
 
           <div className="flex justify-between items-center">
-            <div>
-              <span className="font-nastaliq text-base font-bold text-[#F5A524] block leading-tight">
+            <div className="flex flex-col gap-1">
+              <span className="text-base font-bold text-[#F5A524] block leading-relaxed">
                 صافی بقایا رقم
               </span>
-              <span className="text-[10px] text-white/70">Net Balance Payable</span>
+              <span className="text-xs text-white/70 leading-tight">Net Balance Payable</span>
             </div>
             <div className="text-right">
               <span className="font-mono text-xl font-black text-[#F5A524]">
@@ -174,21 +175,21 @@ export const InvoiceCard = forwardRef<HTMLDivElement, InvoiceCardProps>(
 
         {/* Notes */}
         {job.notes && (
-          <div className="text-[11px] text-[#1F2933]/80 bg-gray-50 p-2.5 rounded-lg border border-gray-200">
+          <div className="text-xs text-[#1F2933]/80 bg-gray-50 p-3 rounded-lg border border-gray-200 leading-relaxed">
             <span className="font-bold">نوٹس / Notes: </span>
             <span>{job.notes}</span>
           </div>
         )}
 
         {/* Mandatory Safety Notice & Stamp */}
-        <div className="border-t border-[#1F2933]/15 pt-3 text-[10px] text-center text-[#1F2933]/70 flex flex-col gap-1">
-          <div className="font-semibold text-amber-800 bg-amber-50 py-1 px-2 rounded border border-amber-200">
-            ⚠️ سیفٹی وارننگ: گیس یا لائیو وائر پر احتیاط لازمی ہے۔ کام کی تسلی کر لیں۔
-            <div className="text-[9px] text-[#1F2933]/60 font-normal">
+        <div className="border-t border-[#1F2933]/15 pt-3.5 text-xs text-center text-[#1F2933]/70 flex flex-col gap-2">
+          <div className="font-semibold text-amber-900 bg-amber-50 p-2.5 rounded-xl border border-amber-200 leading-relaxed">
+            <div>⚠️ سیفٹی وارننگ: گیس یا لائیو وائر پر احتیاط لازمی ہے۔ کام کی تسلی کر لیں۔</div>
+            <div className="text-[11px] text-[#1F2933]/70 font-normal mt-1 leading-tight">
               Safety Caution: Live electrical and gas lines require verified shutoff.
             </div>
           </div>
-          <div className="mt-1 font-nastaliq text-[#1F2933]/80">
+          <div className="mt-1 text-xs text-[#1F2933]/80 leading-relaxed font-medium">
             شکریہ! آپ کے تعاون کا بہت شکریہ • مستری منشی کراچی
           </div>
         </div>

@@ -37,7 +37,6 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
 
   const handleSpeak = async () => {
     if (isPlaying) {
-      // Stop currently playing
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
@@ -51,7 +50,6 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
     setIsLoading(true);
 
     try {
-      // 1. Try server-side POST /api/speak
       const res = await fetch("/api/speak", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -71,7 +69,6 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
           return;
         }
       }
-      // If response not ok or no audioBase64 returned, fallback
       fallbackBrowserSpeech();
     } catch (err) {
       console.warn("POST /api/speak not live or failed, using browser speechSynthesis fallback:", err);
@@ -93,7 +90,6 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
     utterance.lang = "ur-PK";
     utterance.rate = 0.95;
 
-    // Pick best available Urdu or localized voice if available
     const voices = window.speechSynthesis.getVoices();
     const urduVoice =
       voices.find((v) => v.lang.includes("ur") || v.lang.includes("PK")) ||
@@ -115,7 +111,7 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
   };
 
   return (
-    <div className="w-full bg-[#FFF8EC] border-2 border-[#1F2933]/20 rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-sm no-print">
+    <div className="w-full bg-[#FFF8EC] border-2 border-[#1F2933]/20 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-sm no-print">
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -157,11 +153,11 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
           )}
         </button>
 
-        <div>
-          <div className="font-nastaliq text-base font-bold text-[#1F2933] leading-tight">
+        <div className="flex flex-col gap-1">
+          <div className="text-base font-bold text-[#1F2933] leading-relaxed">
             {isPlaying ? "رسید سنائی جا رہی ہے..." : "رسید بول کر سنائیں"}
           </div>
-          <div className="text-[11px] text-[#1F2933]/70 font-medium">
+          <div className="text-xs text-[#1F2933]/70 font-medium leading-tight">
             {isPlaying ? "Playing voice receipt..." : "Voice Invoice Reader (Urdu)"}
           </div>
         </div>
