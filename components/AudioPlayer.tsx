@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { toast } from "sonner";
 import type { JobCard } from "@/lib/types";
 import { totals } from "@/lib/totals";
 import { Volume2, Square, Loader2 } from "lucide-react";
@@ -101,6 +102,7 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
     const cachedAudioUrl = getCachedAudio(speakText);
     if (cachedAudioUrl) {
       try {
+        toast.success("محفوظ شدہ آواز چلائی جا رہی ہے • Replaying cached Urdu audio");
         await playAudioUrl(cachedAudioUrl);
       } catch (err) {
         console.warn("Cached audio playback failed, using browser speechSynthesis fallback:", err);
@@ -139,7 +141,7 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
 
   const fallbackBrowserSpeech = () => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      alert("آواز کی سہولت دستیاب نہیں ہے");
+      toast.error("آواز کی سہولت دستیاب نہیں ہے • Voice playback unavailable");
       setIsPlaying(false);
       return;
     }
@@ -206,7 +208,7 @@ export function AudioPlayer({ job }: AudioPlayerProps) {
         </button>
 
         <div className="flex flex-col">
-          <span className="text-sm font-bold text-slate-900 leading-relaxed font-arabic">
+          <span className="font-urdu text-sm font-bold text-slate-900 leading-loose">
             {isPlaying ? "رسید سنائی جا رہی ہے..." : "رسید بول کر سنائیں"}
           </span>
           <span className="text-[10px] text-slate-400 font-medium leading-none">

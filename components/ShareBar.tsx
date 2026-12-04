@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { toPng } from "html-to-image";
+import { toast } from "sonner";
 import type { JobCard } from "@/lib/types";
 import { totals } from "@/lib/totals";
 import { Download, Send, Printer } from "lucide-react";
@@ -36,7 +37,7 @@ export function ShareBar({ cardRef, invoiceRef, job, onStatusMessage }: ShareBar
       if (onStatusMessage) onStatusMessage("تصویر کامیابی سے محفوظ کر لی گئی ہے۔");
     } catch (err) {
       console.error("Failed to generate image:", err);
-      alert("تصویر بنانے میں مسئلہ آیا۔ براہ کرم پرنٹ آپشن استعمال کریں۔");
+      toast.error("تصویر بنانے میں مسئلہ آیا۔ براہ کرم پرنٹ آپشن استعمال کریں۔");
     } finally {
       setIsGenerating(false);
     }

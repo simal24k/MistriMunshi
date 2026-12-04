@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { toast } from "sonner";
 import type { JobCard, Trade } from "@/lib/types";
 import { totals } from "@/lib/totals";
 import { useStore } from "@/lib/store";
@@ -12,6 +13,7 @@ import { AudioPlayer } from "@/components/AudioPlayer";
 import { UdharList } from "@/components/UdharList";
 import { RateCardEditor } from "@/components/RateCardEditor";
 import { PhotoChecklist } from "@/components/PhotoChecklist";
+import { LedgerSummaryChart } from "@/components/LedgerSummaryChart";
 import {
   Zap,
   Wrench,
@@ -22,11 +24,8 @@ import {
   Wallet,
   Tag,
   Camera,
-  CheckCircle2,
-  AlertTriangle,
   ArrowUpRight,
   Plus,
-  X,
   CreditCard,
 } from "lucide-react";
 
@@ -57,9 +56,6 @@ export default function Home() {
   const [isAssistantModalOpen, setIsAssistantModalOpen] = useState(false);
   const [assistantSessionKey, setAssistantSessionKey] = useState(0);
 
-  // Toast notification state
-  const [toast, setToast] = useState<ToastState | null>(null);
-
   // Ref for Invoice card snapshot
   const invoiceCardRef = useRef<HTMLDivElement>(null);
 
@@ -74,10 +70,14 @@ export default function Home() {
   const totalUdhar = unpaidJobs.reduce((acc, j) => acc + totals(j).balance, 0);
 
   const showToast = (toastData: ToastState) => {
-    setToast(toastData);
-    setTimeout(() => {
-      setToast((current) => (current === toastData ? null : current));
-    }, 4000);
+    const message = `${toastData.titleUr} • ${toastData.titleEn}`;
+    if (toastData.type === "success") {
+      toast.success(message);
+    } else if (toastData.type === "warning") {
+      toast.warning(message);
+    } else {
+      toast.info(message);
+    }
   };
 
   const openAssistantModal = () => {
@@ -89,6 +89,7 @@ export default function Home() {
     setEditingJob(job);
     setJobParseSeq((prev) => prev + 1);
     setActiveTab("new-job");
+    toast.success("آواز سے بل تیار ہو گیا • Voice note parsed into job card");
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -188,43 +189,7 @@ export default function Home() {
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-screen pb-28 relative">
-      {/* Toast Notification Banner */}
-      {toast && (
-        <div className="fixed top-3 left-4 right-4 z-50 max-w-md mx-auto transition-all transform animate-in fade-in slide-in-from-top duration-300">
-          <div
-            className={`p-3.5 rounded-2xl shadow-xl border flex items-center justify-between gap-3 ${
-              toast.type === "success"
-                ? "bg-emerald-800 text-white border-emerald-900"
-                : toast.type === "warning"
-                ? "bg-amber-700 text-white border-amber-800"
-                : "bg-teal-900 text-white border-teal-950"
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              <span className="p-1 rounded-full bg-white/20">
-                {toast.type === "success" ? (
-                  <CheckCircle2 className="w-4 h-4 text-white" />
-                ) : (
-                  <AlertTriangle className="w-4 h-4 text-white" />
-                )}
-              </span>
-              <div className="flex flex-col text-right">
-                <span className="text-xs font-bold leading-snug">{toast.titleUr}</span>
-                <span className="text-[10px] text-white/80 leading-tight">{toast.titleEn}</span>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setToast(null)}
-              className="text-white/70 hover:text-white p-1"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
+    <div className="flex-1 flex flex-col min-h-screen relative">
       {/* Sleek Minimal Header */}
       <header className="sticky top-0 z-30 bg-[#EEF5F0]/80 backdrop-blur-md px-4 py-2.5 flex items-center justify-between no-print border-b border-emerald-100/60">
         <div className="flex items-center gap-2">
@@ -232,7 +197,7 @@ export default function Home() {
             م
           </div>
           <div className="flex flex-col text-right">
-            <h1 className="font-nastaliq text-2xl font-bold leading-[2.2] py-0.5 text-teal-950">
+            <h1 className="font-urdu text-2xl font-bold leading-loose py-0.5 text-teal-950">
               مستری منشی
             </h1>
             <span className="text-[9px] text-teal-700 font-semibold tracking-wider leading-none">
@@ -259,8 +224,8 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-md mx-auto px-4 pt-3 flex flex-col gap-4">
+      {/* Main Content Area with generous pb-32 clearance for floating bottom nav */}
+      <main className="flex-1 w-full max-w-md mx-auto px-4 pt-3 pb-32 flex flex-col gap-4">
         {/* VIEW 1: HOME & NEW JOB */}
         {activeTab === "new-job" && (
           <div className="flex flex-col gap-4">
@@ -305,10 +270,13 @@ export default function Home() {
 
                   {/* Balance Display */}
                   <div className="relative z-10 my-2 flex flex-col text-right">
-                    <span className="text-[11px] text-emerald-200 font-medium">
-                      کل بقایا ادھار Total Udhaar Balance
+                    <span className="font-urdu text-xs text-emerald-200 font-medium leading-loose">
+                      بقایا رقم • Total Udhaar Balance
                     </span>
-                    <div className="text-3xl font-black tracking-tight tabular-nums mt-0.5 text-white flex items-baseline gap-1.5 justify-end">
+                    <div
+                      className="text-3xl font-black tracking-tight tabular-nums mt-0.5 text-white flex items-baseline gap-1.5 justify-end font-mono"
+                      dir="ltr"
+                    >
                       <span className="text-sm font-bold text-emerald-300">Rs.</span>
                       <span>{totalUdhar.toLocaleString()}</span>
                     </div>
@@ -396,6 +364,9 @@ export default function Home() {
                   })}
                 </div>
 
+                {/* PAID VS UDHAR RECHARTS SUMMARY CARD */}
+                <LedgerSummaryChart jobs={jobs} />
+
                 {/* CUSTOMER AVATAR QUICK-CHIPS ROW */}
                 {unpaidJobs.length > 0 && (
                   <div className="flex flex-col gap-2">
@@ -440,8 +411,8 @@ export default function Home() {
                             <span className="text-xs font-bold text-slate-800 truncate max-w-[110px]">
                               {job.customer_name?.split(/[\s/]+/)[0] || "Customer"}
                             </span>
-                            <span className="text-[11px] font-mono font-bold text-rose-600 tabular-nums">
-                              Rs. {balance}
+                            <span className="text-[11px] font-mono font-bold text-rose-600 tabular-nums" dir="ltr">
+                              Rs. {balance.toLocaleString()}
                             </span>
                           </button>
                         );
@@ -593,23 +564,22 @@ export default function Home() {
         {activeTab === "photo" && <PhotoChecklist />}
       </main>
 
-      {/* MODAL DRAWER MUNSHI AI ASSISTANT (Triggered by raised center mic) */}
-      {isAssistantModalOpen && (
-        <RecordButton
-          key={`modal-assistant-${assistantSessionKey}`}
-          trade={activeTrade}
-          onParsed={handleParsed}
-          onClearUdhar={handleClearUdharAssistant}
-          onSendReminder={handleSendReminderAssistant}
-          onNavigate={(tab) => {
-            setActiveTab(tab);
-            setIsAssistantModalOpen(false);
-          }}
-          onShowToast={showToast}
-          isModal={true}
-          onClose={() => setIsAssistantModalOpen(false)}
-        />
-      )}
+      {/* SWIPEABLE BOTTOM DRAWER MUNSHI AI ASSISTANT (Triggered by raised center mic) */}
+      <RecordButton
+        key={`modal-assistant-${assistantSessionKey}`}
+        trade={activeTrade}
+        onParsed={handleParsed}
+        onClearUdhar={handleClearUdharAssistant}
+        onSendReminder={handleSendReminderAssistant}
+        onNavigate={(tab) => {
+          setActiveTab(tab);
+          setIsAssistantModalOpen(false);
+        }}
+        onShowToast={showToast}
+        isModal={true}
+        open={isAssistantModalOpen}
+        onClose={() => setIsAssistantModalOpen(false)}
+      />
 
       {/* FLOATING WHITE PILL BOTTOM NAVIGATION WITH RAISED CENTER MIC */}
       <nav className="fixed bottom-3 left-4 right-4 z-40 max-w-[390px] mx-auto no-print">

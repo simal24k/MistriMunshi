@@ -1,8 +1,18 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { motion } from "motion/react";
+import { toast } from "sonner";
 import type { JobCard, Trade } from "@/lib/types";
 import { useStore } from "@/lib/store";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
 import {
   Mic,
   MicOff,
@@ -27,6 +37,7 @@ interface RecordButtonProps {
   onNavigate?: (tab: "new-job" | "invoices" | "udhar" | "rates" | "photo") => void;
   onShowToast?: (msg: { titleUr: string; titleEn: string; type: "success" | "info" | "warning" }) => void;
   isModal?: boolean;
+  open?: boolean;
   onClose?: () => void;
 }
 
@@ -95,6 +106,7 @@ export function RecordButton({
   onNavigate,
   onShowToast,
   isModal = false,
+  open = true,
   onClose,
 }: RecordButtonProps) {
   const { rateCards, jobs } = useStore();
@@ -141,6 +153,12 @@ export function RecordButton({
   };
 
   useEffect(() => {
+    if (isModal && !open) {
+      cleanupMedia(true);
+    }
+  }, [isModal, open]);
+
+  useEffect(() => {
     return () => {
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
       if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
@@ -162,7 +180,7 @@ export function RecordButton({
     audioChunksRef.current = [];
     setRecordSeconds(0);
     setAgentStep("listening");
-    setStatusMessage({ ur: "سن رہا ہے... بولیں", en: "Listening to your voice" });
+    setStatusMessage({ ur: "سن رہا ہوں... بولیں", en: "Listening..." });
 
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -246,6 +264,7 @@ export function RecordButton({
       cleanupMedia(true);
       const msg = err instanceof Error ? err.message : "مائیکرو فون تک رسائی ناکام رہی";
       setErrorMsg(msg);
+      toast.error(msg);
       setAgentStep("idle");
       setStatusMessage(null);
     }
@@ -584,13 +603,62 @@ export function RecordButton({
 
       {/* Live Voice Status or Prompt */}
       <div className="text-center px-2">
-        <h2 className="text-base font-bold text-slate-800 leading-snug">
+        <h2 className="font-urdu text-base font-bold text-slate-800 leading-loose">
           {statusMessage ? statusMessage.ur : "منشی سے بولیں یا حکم دیں"}
         </h2>
         <p className="text-xs text-slate-500 leading-tight mt-0.5">
           {statusMessage ? statusMessage.en : "Speak to Munshi in Urdu or Roman Urdu"}
         </p>
       </div>
+
+      {/* 60fps Animated Waveform Visualizer during recording */}
+      {isRecording && (
+        <div
+          className="w-full py-2.5 px-4 rounded-2xl bg-emerald-50/80 border border-emerald-200/70 flex items-center justify-between gap-3"
+          aria-live="polite"
+        >
+          <div className="flex items-center gap-1 h-8">
+            {[0.45, 0.85, 0.65, 1, 0.55, 0.9, 0.7, 0.95, 0.5].map((peak, i) => (
+              <motion.span
+                key={i}
+                className="w-1.5 rounded-full bg-teal-700 origin-center"
+                initial={{ height: 8 }}
+                animate={{
+                  height: [8, Math.round(28 * peak), 10, Math.round(24 * peak), 8],
+                }}
+                transition={{
+                  duration: 0.75 + (i % 3) * 0.14,
+                  repeat: Infinity,
+                  repeatType: "mirror",
+                  ease: "easeInOut",
+                  delay: i * 0.06,
+                }}
+              />
+            ))}
+          </div>
+          <div className="flex flex-col text-right">
+            <span className="text-xs font-bold text-teal-900">سن رہا ہوں... بولیں</span>
+            <span className="text-[10px] text-teal-700 font-mono tabular-nums" dir="ltr">
+              Listening... {recordSeconds}s / 30s
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Sleek Skeleton Shimmer while /api/jobparse is processing */}
+      {agentStep === "routing" && (
+        <div className="w-full p-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <Skeleton className="h-4 w-28 bg-slate-200/80" />
+            <Skeleton className="h-4 w-16 rounded-full bg-teal-100" />
+          </div>
+          <Skeleton className="h-9 w-full bg-slate-200/70" />
+          <div className="flex items-center justify-between gap-2">
+            <Skeleton className="h-4 w-24 bg-slate-200/80" />
+            <Skeleton className="h-5 w-20 bg-emerald-100" />
+          </div>
+        </div>
+      )}
 
       {/* Raised Circular Center Mic Button */}
       <div className="relative my-1 flex items-center justify-center">
@@ -697,11 +765,30 @@ export function RecordButton({
 
   if (isModal) {
     return (
-      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-200">
-        <div className="w-full max-w-md bg-white rounded-3xl p-4 shadow-2xl border border-slate-100 animate-in slide-in-from-bottom duration-300">
-          {content}
-        </div>
-      </div>
+      <Drawer
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            cleanupMedia(true);
+            if (onClose) onClose();
+          }
+        }}
+        swipeDirection="down"
+        showSwipeHandle
+      >
+        <DrawerContent
+          className="max-w-md mx-auto bg-white px-4 pt-1 pb-6 border border-slate-200/80 shadow-2xl"
+          dir="rtl"
+        >
+          <DrawerHeader className="sr-only">
+            <DrawerTitle>منشی اے آئی اسسٹنٹ</DrawerTitle>
+            <DrawerDescription>
+              Voice recording and command assistant for Mistri Munshi
+            </DrawerDescription>
+          </DrawerHeader>
+          <div className="overflow-y-auto max-h-[82dvh] pt-2">{content}</div>
+        </DrawerContent>
+      </Drawer>
     );
   }
 
