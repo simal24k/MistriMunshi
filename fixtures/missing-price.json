@@ -1,0 +1,31 @@
+{
+    "id": "job-002",
+    "created": "2026-12-04T16:15:00.000Z",
+    "customer_name": "Kamran Bhai",
+    "customer_phone": "03219876543",
+    "area": "North Nazimabad Block H",
+    "trade": "electrician",
+    "items": [
+        {
+            "desc": "Ceiling fan installation",
+            "qty": 1,
+            "unit_price": 800,
+            "kind": "labor",
+            "rate_card_id": "elec-2"
+        },
+        {
+            "desc": "Heavy duty dimmer switch",
+            "qty": 2,
+            "unit_price": null,
+            "kind": "part",
+            "rate_card_id": null
+        }
+    ],
+    "advance_paid": 500,
+    "notes": "Customer will confirm dimmer switch price.",
+    "paid": false,
+    "confidence": "high",
+    "unclear": [
+        "Dimmer switch price was not mentioned"
+    ]
+}

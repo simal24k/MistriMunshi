@@ -1,0 +1,29 @@
+{
+    "id": "job-001",
+    "created": "2026-12-04T14:30:00.000Z",
+    "customer_name": "Tariq Sahab",
+    "customer_phone": "03001234567",
+    "area": "Gulshan-e-Iqbal Block 5",
+    "trade": "plumber",
+    "items": [
+        {
+            "desc": "Geyser thermostat (parts)",
+            "qty": 1,
+            "unit_price": 2000,
+            "kind": "part",
+            "rate_card_id": null
+        },
+        {
+            "desc": "Geyser thermostat replacement (labor)",
+            "qty": 1,
+            "unit_price": 1500,
+            "kind": "labor",
+            "rate_card_id": "plumb-2"
+        }
+    ],
+    "advance_paid": 1000,
+    "notes": "Thermostat tested and working.",
+    "paid": false,
+    "confidence": "high",
+    "unclear": []
+}

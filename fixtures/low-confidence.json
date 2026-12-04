@@ -1,0 +1,24 @@
+{
+    "id": "job-003",
+    "created": "2026-12-04T18:00:00.000Z",
+    "customer_name": "Bilal",
+    "area": "DHA Phase 6",
+    "trade": "ac",
+    "items": [
+        {
+            "desc": "Split AC service & gas check",
+            "qty": 1,
+            "unit_price": 4500,
+            "kind": "labor",
+            "rate_card_id": "ac-2"
+        }
+    ],
+    "advance_paid": 0,
+    "notes": "Background traffic noise during recording.",
+    "paid": false,
+    "confidence": "low",
+    "unclear": [
+        "Unclear if full gas refill or top-up",
+        "Phone number not heard clearly"
+    ]
+}
