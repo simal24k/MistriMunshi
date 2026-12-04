@@ -1,4 +1,5 @@
 import { GoogleGenAI, Type, type Schema } from "@google/genai";
+import { getGeminiErrorStatus, withGeminiRetry } from "@/lib/geminiRetry";
 import { applyRateCard } from "@/lib/rateCard";
 import type { JobCard, RateItem } from "@/lib/types";
 
@@ -207,16 +208,18 @@ export async function POST(req: Request) {
       text: `Technician rateCard JSON:\n${JSON.stringify(rateCard)}`,
     });
 
-    const response = await ai.models.generateContent({
-      model,
-      contents,
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        temperature: 0.1,
-        responseMimeType: "application/json",
-        responseSchema: JOB_CARD_SCHEMA,
-      },
-    });
+    const response = await withGeminiRetry(() =>
+      ai.models.generateContent({
+        model,
+        contents,
+        config: {
+          systemInstruction: SYSTEM_INSTRUCTION,
+          temperature: 0.1,
+          responseMimeType: "application/json",
+          responseSchema: JOB_CARD_SCHEMA,
+        },
+      })
+    );
 
     const rawText = response.text;
     if (!rawText) {
@@ -232,6 +235,6 @@ export async function POST(req: Request) {
     return Response.json(job);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to parse job card.";
-    return Response.json({ error: message }, { status: 500 });
+    return Response.json({ error: message }, { status: getGeminiErrorStatus(err) });
   }
 }

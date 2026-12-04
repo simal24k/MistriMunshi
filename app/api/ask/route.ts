@@ -5,6 +5,7 @@ import {
   type FunctionDeclaration,
   type Part,
 } from "@google/genai";
+import { getGeminiErrorStatus, withGeminiRetry } from "@/lib/geminiRetry";
 import { totals } from "@/lib/totals";
 import type { JobCard } from "@/lib/types";
 
@@ -158,15 +159,17 @@ export async function POST(req: Request) {
     while (turns < MAX_TURNS) {
       turns += 1;
 
-      const response = await ai.models.generateContent({
-        model,
-        contents,
-        config: {
-          systemInstruction: SYSTEM_INSTRUCTION,
-          tools: [{ functionDeclarations }],
-          temperature: 0.2,
-        },
-      });
+      const response = await withGeminiRetry(() =>
+        ai.models.generateContent({
+          model,
+          contents,
+          config: {
+            systemInstruction: SYSTEM_INSTRUCTION,
+            tools: [{ functionDeclarations }],
+            temperature: 0.2,
+          },
+        })
+      );
 
       lastText = response.text ?? "";
       const calls = response.functionCalls;
@@ -205,6 +208,6 @@ export async function POST(req: Request) {
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Failed to answer ledger question.";
-    return Response.json({ error: message }, { status: 500 });
+    return Response.json({ error: message }, { status: getGeminiErrorStatus(err) });
   }
 }

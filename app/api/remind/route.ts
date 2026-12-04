@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { getGeminiErrorStatus, withGeminiRetry } from "@/lib/geminiRetry";
 
 export const maxDuration = 60;
 
@@ -40,24 +41,26 @@ export async function POST(req: Request) {
         ? "Write the message in natural, polite Pakistani Urdu script (Nastaliq/Arabic script)."
         : "Write the message in natural, polite Pakistani Roman Urdu.";
 
-    const response = await ai.models.generateContent({
-      model,
-      contents: [
-        {
-          text: `Draft a payment reminder message for customer "${name}" for an unpaid balance of Rs. ${amount} pending for ${days} days.`,
-        },
-      ],
-      config: {
-        systemInstruction: `You write polite, culturally respectful payment recovery messages for a Karachi technician (electrician, plumber, or AC mistri) to send via WhatsApp.
+    const response = await withGeminiRetry(() =>
+      ai.models.generateContent({
+        model,
+        contents: [
+          {
+            text: `Draft a payment reminder message for customer "${name}" for an unpaid balance of Rs. ${amount} pending for ${days} days.`,
+          },
+        ],
+        config: {
+          systemInstruction: `You write polite, culturally respectful payment recovery messages for a Karachi technician (electrician, plumber, or AC mistri) to send via WhatsApp.
 Rules:
 - ${scriptInstruction}
 - Keep it to at most 3 short sentences.
 - Be warm, courteous, and respectful (e.g., Assalam-o-Alaikum, gentle reminder).
 - Zero threats, zero pressure, zero harsh or rude tone.
 - Output only the message text itself with no extra commentary or quotation marks.`,
-        temperature: 0.4,
-      },
-    });
+          temperature: 0.4,
+        },
+      })
+    );
 
     const text = response.text?.trim();
     if (!text) {
@@ -70,6 +73,6 @@ Rules:
     return Response.json({ text });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to generate reminder.";
-    return Response.json({ error: message }, { status: 500 });
+    return Response.json({ error: message }, { status: getGeminiErrorStatus(err) });
   }
 }

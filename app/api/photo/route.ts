@@ -1,4 +1,5 @@
 import { GoogleGenAI, Type, type Schema } from "@google/genai";
+import { getGeminiErrorStatus, withGeminiRetry } from "@/lib/geminiRetry";
 
 export const maxDuration = 60;
 
@@ -69,26 +70,28 @@ export async function POST(req: Request) {
 
     const ai = new GoogleGenAI({ apiKey });
 
-    const response = await ai.models.generateContent({
-      model,
-      contents: [
-        {
-          inlineData: {
-            data: image,
-            mimeType: mime,
+    const response = await withGeminiRetry(() =>
+      ai.models.generateContent({
+        model,
+        contents: [
+          {
+            inlineData: {
+              data: image,
+              mimeType: mime,
+            },
           },
+          {
+            text: `Inspect this customer site/fault photo for trade: ${trade}.`,
+          },
+        ],
+        config: {
+          systemInstruction: SYSTEM_INSTRUCTION,
+          temperature: 0.2,
+          responseMimeType: "application/json",
+          responseSchema: PHOTO_CHECKLIST_SCHEMA,
         },
-        {
-          text: `Inspect this customer site/fault photo for trade: ${trade}.`,
-        },
-      ],
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        temperature: 0.2,
-        responseMimeType: "application/json",
-        responseSchema: PHOTO_CHECKLIST_SCHEMA,
-      },
-    });
+      })
+    );
 
     const rawText = response.text;
     if (!rawText) {
@@ -102,6 +105,6 @@ export async function POST(req: Request) {
     return Response.json(result);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to inspect photo.";
-    return Response.json({ error: message }, { status: 500 });
+    return Response.json({ error: message }, { status: getGeminiErrorStatus(err) });
   }
 }
