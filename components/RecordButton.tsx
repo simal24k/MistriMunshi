@@ -134,10 +134,12 @@ export function RecordButton({
         ? "audio/mp4"
         : "";
 
-      const mediaRecorder = new MediaRecorder(
-        stream,
-        mimeType ? { mimeType } : undefined
-      );
+      const mediaRecorderOptions: MediaRecorderOptions = {
+        audioBitsPerSecond: 16000,
+        ...(mimeType ? { mimeType } : {}),
+      };
+
+      const mediaRecorder = new MediaRecorder(stream, mediaRecorderOptions);
       mediaRecorderRef.current = mediaRecorder;
 
       mediaRecorder.ondataavailable = (event) => {
@@ -368,11 +370,20 @@ export function RecordButton({
         bodyPayload.text = payload.text;
       }
 
-      const res = await fetch("/api/jobparse", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(bodyPayload),
-      });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 20000);
+
+      let res: Response;
+      try {
+        res = await fetch("/api/jobparse", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(bodyPayload),
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
 
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
