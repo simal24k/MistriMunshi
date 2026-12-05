@@ -148,4 +148,15 @@ Open `http://localhost:3000` and toggle mobile device view (`390x844`) in DevToo
 
 ---
 
-## Team
+## Team & Division of Work
+
+- **Simal Hassan** — Backend Logic, Core AI Agents & Guardrails
+  - Architected the backend API routes and deterministic plain-code billing/arithmetic engine.
+  - Built the core Gemini agents: the **Intake Agent** (Urdu/Roman Urdu voice parsing and rate-card matching), **Reminder Agent**, **Voice Read-Back**, **Ask Munshi** multi-turn ledger tool-calling agent, and **Site-Photo Agent**.
+  - Implemented strict no-hallucination guardrails (rate-card price enforcement, missing-price prompts, and checklist-only photo analysis) and managed Vercel deployment.
+
+- **Ahmed Raza** — UI/UX Design, Frontend-Backend Integration & Verification
+  - Designed and built the mobile-first fintech interface, Rate Card view, Udhar pending-days tracker, WhatsApp receipt image generator, and visual ledger summary charts.
+  - Integrated the frontend components with the backend agent endpoints, `localStorage` persistence layer, and Urdu TTS audio playback/caching.
+  - Led end-to-end debugging, build/lint verification, Urdu/Roman Urdu voice testing, and demo presentation preparation.
+
